@@ -25,7 +25,10 @@ import {
 import { getFullArticle } from "@/services/wikipedia";
 import { addToHistory } from "@/stores/articleHistory.store";
 import { useLayoutStore } from "@/stores/layout.store";
-import { usePreferencesStore } from "@/stores/preferences.store";
+import {
+    getPreferences,
+    usePreferencesStore,
+} from "@/stores/preferences.store";
 import { toggleSavedArticle, useIsSaved } from "@/stores/savedArticles.store";
 import { toast } from "@/stores/toast.store";
 import type { LegendListRef } from "@legendapp/list/react-native";
@@ -72,7 +75,7 @@ const openImage = (src: string) => {
 const articleUrl = (item: any) =>
     item.fullurl ??
     item.canonicalurl ??
-    `https://en.wikipedia.org/wiki/${encodeURIComponent(
+    `https://${getPreferences().language || "en"}.wikipedia.org/wiki/${encodeURIComponent(
         String(item.title).replace(/ /g, "_"),
     )}`;
 

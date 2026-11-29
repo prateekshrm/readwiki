@@ -1,5 +1,7 @@
 import { ThemeMode } from "@/constants/Colors";
+import { useArticleCacheStore } from "@/stores/articleCache.store";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { getLocales } from "expo-localization";
 import { Appearance } from "react-native";
 import { create } from "zustand";
 
@@ -18,6 +20,8 @@ export type Preferences = {
     notificationPermission: NotificationPreference;
     // Theme mode: "system" | "light" | "dark". Defaults to "system".
     theme: ThemeMode;
+    // Wikipedia edition language code (e.g. "en", "es", "fr"). Defaults to system language.
+    language: string;
 };
 
 export interface PreferencesState extends Preferences {
@@ -33,12 +37,22 @@ export interface PreferencesState extends Preferences {
 
 const STORAGE_KEY = "preferences";
 
+const getDefaultLanguage = (): string => {
+    try {
+        const languageCode = getLocales()[0]?.languageCode;
+        return languageCode ? languageCode.toLowerCase() : "en";
+    } catch {
+        return "en";
+    }
+};
+
 export const DEFAULTS: Preferences = {
     onboarded: false,
     fontScale: 1,
     openLinksInApp: true,
     notificationPermission: null,
     theme: "system",
+    language: getDefaultLanguage(),
 };
 
 // Available reading sizes shown in Settings.
@@ -97,6 +111,9 @@ export const usePreferencesStore = create<PreferencesState>((set, get) => ({
             if (key === "theme") {
                 syncAppearance(value as ThemeMode);
             }
+            if (key === "language" && value !== state.language) {
+                useArticleCacheStore.getState().clearAllCache();
+            }
 
             const toPersist: Preferences = {
                 onboarded: updated.onboarded,
@@ -104,6 +121,7 @@ export const usePreferencesStore = create<PreferencesState>((set, get) => ({
                 openLinksInApp: updated.openLinksInApp,
                 notificationPermission: updated.notificationPermission,
                 theme: updated.theme,
+                language: updated.language,
             };
 
             AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(toPersist)).catch(

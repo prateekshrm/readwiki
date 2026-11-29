@@ -14,6 +14,10 @@ import { useTheme } from "@/hooks/useTheme";
 import { getFeaturedData } from "@/services/wikipedia";
 import { useArticleCacheStore } from "@/stores/articleCache.store";
 import { useLayoutStore } from "@/stores/layout.store";
+import {
+    getPreferences,
+    usePreferencesStore,
+} from "@/stores/preferences.store";
 import { toast } from "@/stores/toast.store";
 import { stripHtml } from "@/utils/html";
 import { Image } from "expo-image";
@@ -65,8 +69,15 @@ const Home = () => {
         [featuredData],
     );
 
+    const language = usePreferencesStore((state) => state.language);
+    const [prevLanguage, setPrevLanguage] = useState(language);
     const [loading, setLoading] = useState(!featuredData);
     const [refreshing, setRefreshing] = useState(false);
+
+    if (language !== prevLanguage) {
+        setPrevLanguage(language);
+        setLoading(true);
+    }
 
     const isConnected = useNetworkStatus();
     const prevConnectedRef = useRef<boolean | null>(null);
@@ -507,7 +518,9 @@ const Home = () => {
                         <Text
                             style={styles.footerLink}
                             onPress={() =>
-                                Linking.openURL("https://en.wikipedia.org")
+                                Linking.openURL(
+                                    `https://${getPreferences().language || "en"}.wikipedia.org`,
+                                )
                             }
                         >
                             Wikipedia

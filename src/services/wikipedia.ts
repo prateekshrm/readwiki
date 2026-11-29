@@ -1,9 +1,66 @@
 import { ArticleData, useArticleCacheStore } from "@/stores/articleCache.store";
+import { getPreferences } from "@/stores/preferences.store";
 import { fetch } from "react-native-nitro-fetch";
 
 export type { ArticleData };
 
+export type WikipediaLanguage = {
+    code: string;
+    name: string;
+    localname: string;
+};
+
 const BASE_URL = "https://api.wikimedia.org";
+const SITEMATRIX_URL =
+    "https://commons.wikimedia.org/w/api.php?action=sitematrix&smtype=language&format=json";
+const WIKI_HEADERS = {
+    "User-Agent": "ReadWiki/2.0.0",
+    "Api-User-Agent": "ReadWiki/2.0.0",
+};
+
+const getLanguage = () => getPreferences().language || "en";
+
+let cachedLanguages: WikipediaLanguage[] | null = null;
+
+export const getWikipediaLanguages = async (): Promise<WikipediaLanguage[]> => {
+    if (cachedLanguages) {
+        return cachedLanguages;
+    }
+
+    const response = await fetch(SITEMATRIX_URL, { headers: WIKI_HEADERS });
+
+    if (!response.ok) {
+        throw new Error("Failed to fetch Wikipedia languages");
+    }
+
+    const data = await response.json();
+    const sitematrix = data?.sitematrix ?? {};
+    const languages: WikipediaLanguage[] = [];
+
+    for (const [key, entry] of Object.entries<any>(sitematrix)) {
+        if (key === "count" || !entry || typeof entry !== "object") continue;
+
+        const hasOpenWikipedia =
+            Array.isArray(entry.site) &&
+            entry.site.some(
+                (site: any) =>
+                    site?.code === "wiki" && site?.closed === undefined,
+            );
+
+        if (!hasOpenWikipedia || !entry.code) continue;
+
+        languages.push({
+            code: String(entry.code),
+            name: String(entry.name || entry.localname || entry.code),
+            localname: String(entry.localname || entry.name || entry.code),
+        });
+    }
+
+    languages.sort((a, b) => a.localname.localeCompare(b.localname));
+    cachedLanguages = languages;
+
+    return languages;
+};
 
 export const getFeaturedData = async () => {
     try {
@@ -13,13 +70,10 @@ export const getFeaturedData = async () => {
         const month = String(today.getMonth() + 1).padStart(2, "0");
         const day = String(today.getDate()).padStart(2, "0");
 
-        const url = `${BASE_URL}/feed/v1/wikipedia/en/featured/${year}/${month}/${day}`;
+        const url = `${BASE_URL}/feed/v1/wikipedia/${getLanguage()}/featured/${year}/${month}/${day}`;
 
         const response = await fetch(url, {
-            headers: {
-                "User-Agent": "ReadWiki/2.0.0",
-                "Api-User-Agent": "ReadWiki/2.0.0",
-            },
+            headers: WIKI_HEADERS,
         });
 
         if (!response.ok) {
@@ -46,13 +100,10 @@ export const getTomorrowFeaturedArticleTitle = async () => {
         const month = String(tomorrow.getMonth() + 1).padStart(2, "0");
         const day = String(tomorrow.getDate()).padStart(2, "0");
 
-        const url = `${BASE_URL}/feed/v1/wikipedia/en/featured/${year}/${month}/${day}`;
+        const url = `${BASE_URL}/feed/v1/wikipedia/${getLanguage()}/featured/${year}/${month}/${day}`;
 
         const response = await fetch(url, {
-            headers: {
-                "User-Agent": "ReadWiki/2.0.0",
-                "Api-User-Agent": "ReadWiki/2.0.0",
-            },
+            headers: WIKI_HEADERS,
         });
 
         if (!response.ok) {
@@ -96,12 +147,9 @@ export const getFullArticle = async (
         const encodedTitle = encodeURIComponent(title);
 
         const response = await fetch(
-            `https://en.wikipedia.org/w/api.php?action=parse&format=json&redirects=1&prop=text|tocdata|revid|displaytitle|images|properties&page=${encodedTitle}`,
+            `https://${getLanguage()}.wikipedia.org/w/api.php?action=parse&format=json&redirects=1&prop=text|tocdata|revid|displaytitle|images|properties&page=${encodedTitle}`,
             {
-                headers: {
-                    "User-Agent": "ReadWiki/2.0.0",
-                    "Api-User-Agent": "ReadWiki/2.0.0",
-                },
+                headers: WIKI_HEADERS,
             },
         );
 
@@ -235,12 +283,9 @@ export const getArticleSummary = async (
         const encodedTitle = encodeURIComponent(title);
 
         const response = await fetch(
-            `https://en.wikipedia.org/api/rest_v1/page/summary/${encodedTitle}`,
+            `https://${getLanguage()}.wikipedia.org/api/rest_v1/page/summary/${encodedTitle}`,
             {
-                headers: {
-                    "User-Agent": "ReadWiki/2.0.0",
-                    "Api-User-Agent": "ReadWiki/2.0.0",
-                },
+                headers: WIKI_HEADERS,
             },
         );
 
@@ -268,12 +313,9 @@ export const searchArticles = async (query: string) => {
         const encodedQuery = encodeURIComponent(query);
 
         const response = await fetch(
-            `https://en.wikipedia.org/w/api.php?action=query&generator=prefixsearch&description&prop=pageprops%7Cpageimages%7Cdescription&piprop=thumbnail&pithumbsize=128&format=json&formatversion=2&maxage=900&smaxage=900&gpssearch=${encodedQuery}`,
+            `https://${getLanguage()}.wikipedia.org/w/api.php?action=query&generator=prefixsearch&description&prop=pageprops%7Cpageimages%7Cdescription&piprop=thumbnail&pithumbsize=128&format=json&formatversion=2&maxage=900&smaxage=900&gpssearch=${encodedQuery}`,
             {
-                headers: {
-                    "User-Agent": "ReadWiki/2.0.0",
-                    "Api-User-Agent": "ReadWiki/2.0.0",
-                },
+                headers: WIKI_HEADERS,
             },
         );
 
@@ -289,12 +331,9 @@ export const searchArticles = async (query: string) => {
 export const getRandomArticle = async () => {
     try {
         const response = await fetch(
-            `https://en.wikipedia.org/api/rest_v1/page/random/summary`,
+            `https://${getLanguage()}.wikipedia.org/api/rest_v1/page/random/summary`,
             {
-                headers: {
-                    "User-Agent": "ReadWiki/2.0.0",
-                    "Api-User-Agent": "ReadWiki/2.0.0",
-                },
+                headers: WIKI_HEADERS,
             },
         );
 
@@ -313,12 +352,9 @@ export const getRandomArticle = async () => {
 
 export async function getRandomArticles(limit = 50) {
     const response = await fetch(
-        `https://en.wikipedia.org/w/api.php?action=query&format=json&generator=random&grnnamespace=0&prop=extracts|info|pageimages&inprop=url|varianttitles&grnlimit=${limit}&exintro=1&exlimit=max&exsentences=5&explaintext=1&piprop=thumbnail&pilimit=max&pithumbsize=800&origin=*`,
+        `https://${getLanguage()}.wikipedia.org/w/api.php?action=query&format=json&generator=random&grnnamespace=0&prop=extracts|info|pageimages&inprop=url|varianttitles&grnlimit=${limit}&exintro=1&exlimit=max&exsentences=5&explaintext=1&piprop=thumbnail&pilimit=max&pithumbsize=800&origin=*`,
         {
-            headers: {
-                "User-Agent": "ReadWiki/2.0.0",
-                "Api-User-Agent": "ReadWiki/2.0.0",
-            },
+            headers: WIKI_HEADERS,
         },
     );
 

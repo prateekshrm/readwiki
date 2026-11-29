@@ -6,6 +6,7 @@ import { fraunces } from "@/constants/Typography";
 import useNetworkStatus from "@/hooks/useNetworkStatus";
 import { getRandomArticles } from "@/services/wikipedia";
 import { useLayoutStore } from "@/stores/layout.store";
+import { getPreferences } from "@/stores/preferences.store";
 import { toggleSavedArticle, useIsSaved } from "@/stores/savedArticles.store";
 import { toast } from "@/stores/toast.store";
 import { MaskedView } from "@expo/ui/community/masked-view";
@@ -56,7 +57,7 @@ const hasExtract = (item: any): boolean =>
 const articleUrl = (item: any) =>
     item.fullurl ??
     item.canonicalurl ??
-    `https://en.wikipedia.org/wiki/${encodeURIComponent(
+    `https://${getPreferences().language || "en"}.wikipedia.org/wiki/${encodeURIComponent(
         String(item.title).replace(/ /g, "_"),
     )}`;
 

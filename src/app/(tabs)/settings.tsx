@@ -1,4 +1,5 @@
 import { useScreenScroll } from "@/components/HeaderScroll";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { TextSizeSwitcher } from "@/components/TextSizeSwitcher";
 import { ThemeSwitcher } from "@/components/ThemeSwitcher";
 import { ThemeColors } from "@/constants/Colors";
@@ -9,6 +10,7 @@ import {
     scheduleTomorrowFeaturedNotification,
     sendTestNotification,
 } from "@/services/notification";
+import { type WikipediaLanguage } from "@/services/wikipedia";
 import { clearHistory, useHistory } from "@/stores/articleHistory.store";
 import { useLayoutStore } from "@/stores/layout.store";
 import { useModalStore } from "@/stores/modal.store";
@@ -40,6 +42,12 @@ import RemixIcon, { IconName } from "react-native-remix-icon";
 type SettingsItem =
     | {
           type: "theme";
+          title: string;
+          description: string;
+          icon: IconName;
+      }
+    | {
+          type: "language";
           title: string;
           description: string;
           icon: IconName;
@@ -101,6 +109,50 @@ export const ThemeSettingItem = ({
             </View>
 
             <ThemeSwitcher />
+        </View>
+    );
+};
+
+export const LanguageSettingItem = ({
+    style,
+}: {
+    style?: StyleProp<ViewStyle>;
+}) => {
+    const { colors } = useTheme();
+    const language = usePreferencesStore((state) => state.language);
+    const styles = useMemo(() => createStyles(colors), [colors]);
+    const [languages, setLanguages] = useState<WikipediaLanguage[]>([]);
+
+    const currentLang = useMemo(
+        () => languages.find((item) => item.code === language),
+        [languages, language],
+    );
+
+    const description = currentLang
+        ? `${currentLang.name} (${currentLang.localname})`
+        : language.toUpperCase();
+
+    return (
+        <View style={[styles.setting, style]}>
+            <View style={styles.settingLeftContainer}>
+                <View style={styles.settingIconContainer}>
+                    <RemixIcon
+                        name="global-line"
+                        size={20}
+                        color={colors.accent}
+                        fallback={null}
+                    />
+                </View>
+
+                <View style={styles.settingTextWrapper}>
+                    <Text style={styles.settingTitle}>Wikipedia Language</Text>
+                    <Text style={styles.settingDescription} numberOfLines={1}>
+                        {description}
+                    </Text>
+                </View>
+            </View>
+
+            <LanguageSwitcher onLanguagesLoaded={setLanguages} />
         </View>
     );
 };
@@ -394,6 +446,17 @@ const Settings = () => {
             ],
         },
         {
+            title: "Language",
+            items: [
+                {
+                    type: "language",
+                    title: "Wikipedia Language",
+                    description: "Select Wikipedia edition language.",
+                    icon: "global-line",
+                },
+            ],
+        },
+        {
             title: "Reading",
             items: [
                 {
@@ -534,6 +597,9 @@ const Settings = () => {
         switch (item.type) {
             case "theme":
                 return <ThemeSettingItem key={item.title} />;
+
+            case "language":
+                return <LanguageSettingItem key={item.title} />;
 
             case "textSize":
                 return <TextSizeSettingItem key={item.title} />;

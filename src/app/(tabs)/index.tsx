@@ -18,6 +18,7 @@ import { toast } from "@/stores/toast.store";
 import { stripHtml } from "@/utils/html";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
+import * as Linking from "expo-linking";
 import { router, useScrollToTop } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -499,6 +500,26 @@ const Home = () => {
                         />
                     </View>
                 )}
+
+                <View style={styles.footer}>
+                    <Text style={styles.footerText}>
+                        All articles and images are sourced from{" "}
+                        <Text
+                            style={styles.footerLink}
+                            onPress={() =>
+                                Linking.openURL("https://en.wikipedia.org")
+                            }
+                        >
+                            Wikipedia
+                        </Text>{" "}
+                        and Wikimedia Commons, available under their free
+                        license.
+                    </Text>
+                    <Text style={styles.footerText}>
+                        ReadWiki is independent from Wikipedia and is not
+                        affiliated with or endorsed by the Wikimedia Foundation.
+                    </Text>
+                </View>
             </Animated.ScrollView>
         </View>
     );
@@ -706,5 +727,21 @@ const createStyles = (colors: ThemeColors) =>
             left: 0,
             right: 0,
             bottom: 0,
+        },
+        footer: {
+            paddingHorizontal: 16,
+            gap: 8,
+        },
+        footerText: {
+            fontSize: 12,
+            lineHeight: 18,
+            fontFamily: "DMSans-Regular",
+            color: colors.textMuted,
+            textAlign: "center",
+        },
+        footerLink: {
+            color: colors.textSecondary,
+            fontFamily: "DMSans-Medium",
+            textDecorationLine: "underline",
         },
     });

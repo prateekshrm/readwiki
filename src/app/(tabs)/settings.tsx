@@ -26,9 +26,11 @@ import {
     Pressable,
     ScrollViewInstance,
     Share,
+    StyleProp,
     StyleSheet,
     Text,
     View,
+    ViewStyle,
 } from "react-native";
 import Animated from "react-native-reanimated";
 import RemixIcon, { IconName } from "react-native-remix-icon";
@@ -62,6 +64,120 @@ type SettingsItem =
 type SettingsSection = {
     title: string;
     items: SettingsItem[];
+};
+
+export const ThemeSettingItem = ({
+    style,
+}: {
+    style?: StyleProp<ViewStyle>;
+}) => {
+    const { colors, colorScheme } = useTheme();
+    const theme = usePreferencesStore((state) => state.theme);
+    const styles = useMemo(() => createStyles(colors), [colors]);
+
+    const description =
+        theme === "system"
+            ? `System (${colorScheme === "dark" ? "Dark" : "Light"})`
+            : theme === "dark"
+              ? "Dark"
+              : "Light";
+
+    return (
+        <View style={[styles.setting, style]}>
+            <View style={styles.settingLeftContainer}>
+                <View style={styles.settingIconContainer}>
+                    <RemixIcon
+                        name="palette-line"
+                        size={20}
+                        color={colors.accent}
+                        fallback={null}
+                    />
+                </View>
+
+                <View style={styles.settingTextWrapper}>
+                    <Text style={styles.settingTitle}>Theme</Text>
+                    <Text style={styles.settingDescription}>{description}</Text>
+                </View>
+            </View>
+
+            <ThemeSwitcher />
+        </View>
+    );
+};
+
+export const TextSizeSettingItem = ({
+    showPreview = true,
+    style,
+}: {
+    showPreview?: boolean;
+    style?: StyleProp<ViewStyle>;
+}) => {
+    const { colors } = useTheme();
+    const fontScale = usePreferencesStore((state) => state.fontScale);
+    const styles = useMemo(() => createStyles(colors), [colors]);
+
+    return (
+        <View style={[styles.textSizeSetting, style]}>
+            {/* Same header layout as other settings */}
+            <View style={styles.textSizeHeader}>
+                <View style={styles.settingIconContainer}>
+                    <RemixIcon
+                        name="font-size"
+                        size={20}
+                        color={colors.accent}
+                        fallback={null}
+                    />
+                </View>
+
+                <View style={styles.settingTextWrapper}>
+                    <Text style={styles.settingTitle}>Text Size</Text>
+                    <Text style={styles.settingDescription}>
+                        Adjust how large article text appears.
+                    </Text>
+                </View>
+            </View>
+
+            {/* Text size options */}
+            <View
+                style={[
+                    styles.textSizeSwitcherWrapper,
+                    !showPreview && { marginBottom: 0 },
+                ]}
+            >
+                <TextSizeSwitcher />
+            </View>
+
+            {/* Preview */}
+            {showPreview && (
+                <View style={styles.preview}>
+                    <Text
+                        style={[
+                            fraunces,
+                            styles.headingPreview,
+                            {
+                                fontSize: 28 * fontScale,
+                            },
+                        ]}
+                    >
+                        Preview Heading
+                    </Text>
+
+                    <Text
+                        style={[
+                            styles.paragraphPreview,
+                            {
+                                fontSize: 16 * fontScale,
+                                lineHeight: 26 * fontScale,
+                            },
+                        ]}
+                    >
+                        This is a preview text showing how article content
+                        appears with your selected font size.
+                    </Text>
+                </View>
+            )}
+        </View>
+    );
 };
 
 const Settings = () => {
@@ -417,90 +533,10 @@ const Settings = () => {
     const renderSettingItem = (item: SettingsItem) => {
         switch (item.type) {
             case "theme":
-                return (
-                    <View key={item.title} style={styles.setting}>
-                        <View style={styles.settingLeftContainer}>
-                            <View style={styles.settingIconContainer}>
-                                <RemixIcon
-                                    name={item.icon}
-                                    size={20}
-                                    color={colors.accent}
-                                    fallback={null}
-                                />
-                            </View>
-
-                            <View style={styles.settingTextWrapper}>
-                                <Text style={styles.settingTitle}>
-                                    {item.title}
-                                </Text>
-                                <Text style={styles.settingDescription}>
-                                    {item.description}
-                                </Text>
-                            </View>
-                        </View>
-
-                        <ThemeSwitcher />
-                    </View>
-                );
+                return <ThemeSettingItem key={item.title} />;
 
             case "textSize":
-                return (
-                    <View key={item.title} style={styles.textSizeSetting}>
-                        {/* Same header layout as other settings */}
-                        <View style={styles.settingLeftContainer}>
-                            <View style={styles.settingIconContainer}>
-                                <RemixIcon
-                                    name={item.icon}
-                                    size={20}
-                                    color={colors.accent}
-                                    fallback={null}
-                                />
-                            </View>
-
-                            <View style={styles.settingTextWrapper}>
-                                <Text style={styles.settingTitle}>
-                                    {item.title}
-                                </Text>
-                                <Text style={styles.settingDescription}>
-                                    {item.description}
-                                </Text>
-                            </View>
-                        </View>
-
-                        {/* Text size options */}
-                        <View style={styles.textSizeSwitcherWrapper}>
-                            <TextSizeSwitcher />
-                        </View>
-
-                        {/* Preview */}
-                        <View style={styles.preview}>
-                            <Text
-                                style={[
-                                    fraunces,
-                                    styles.headingPreview,
-                                    {
-                                        fontSize: 28 * preferences.fontScale,
-                                    },
-                                ]}
-                            >
-                                Preview Heading
-                            </Text>
-
-                            <Text
-                                style={[
-                                    styles.paragraphPreview,
-                                    {
-                                        fontSize: 16 * preferences.fontScale,
-                                        lineHeight: 26 * preferences.fontScale,
-                                    },
-                                ]}
-                            >
-                                This is a preview text showing how article
-                                content appears with your selected font size.
-                            </Text>
-                        </View>
-                    </View>
-                );
+                return <TextSizeSettingItem key={item.title} />;
 
             case "navigation":
                 return (
@@ -610,6 +646,10 @@ const createStyles = (colors: ThemeColors) =>
             padding: 12,
             borderRadius: 20,
             backgroundColor: colors.surface,
+        },
+        textSizeHeader: {
+            flexDirection: "row",
+            alignItems: "center",
         },
         preview: {},
         headingPreview: {

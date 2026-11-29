@@ -1,5 +1,9 @@
 import ArticlePreviewSheet from "@/components/ArticlePreviewSheet";
 import ArticleSkeleton from "@/components/ArticleSkeleton";
+import {
+    ArticleToolbarPill,
+    type TocHeading,
+} from "@/components/ArticleToolbarPill";
 import GalleryView from "@/components/GalleryView";
 import { useScreenScroll } from "@/components/HeaderScroll";
 import InfoboxSheet from "@/components/InfoboxSheet";
@@ -24,6 +28,7 @@ import { useLayoutStore } from "@/stores/layout.store";
 import { usePreferencesStore } from "@/stores/preferences.store";
 import { toggleSavedArticle, useIsSaved } from "@/stores/savedArticles.store";
 import { toast } from "@/stores/toast.store";
+import type { LegendListRef } from "@legendapp/list/react-native";
 import { AnimatedLegendList } from "@legendapp/list/reanimated";
 import { ModalBottomSheet } from "@swmansion/react-native-bottom-sheet";
 import { Image } from "expo-image";
@@ -429,6 +434,8 @@ const Article = () => {
     const { colors } = useTheme();
     const styles = useMemo(() => createStyles(colors), [colors]);
 
+    const listRef = useRef<LegendListRef>(null);
+    const pendingScrollBlockIndexRef = useRef<number | null>(null);
     const headerHeight = useLayoutStore((state) => state.headerHeight);
 
     const [blocks, setBlocks] = useState<Block[]>([]);
@@ -492,6 +499,10 @@ const Article = () => {
         setMenuIndex(0);
     }, []);
 
+    const handleScrollToTop = useCallback(() => {
+        listRef.current?.scrollToOffset({ offset: 0, animated: true });
+    }, []);
+
     const handleShare = useCallback(() => {
         if (!activeMeta) return;
         setMenuIndex(0);
@@ -543,6 +554,70 @@ const Article = () => {
 
         return result;
     }, [blocks, collapsedHeadings]);
+
+    const scrollToBlockIndex = useCallback(
+        (blockIndex: number) => {
+            const visibleIndex = visibleBlocks.findIndex(
+                (item) => item.index === blockIndex,
+            );
+            if (visibleIndex < 0) return;
+
+            setTimeout(() => {
+                listRef.current?.scrollToIndex({
+                    index: visibleIndex,
+                    animated: true,
+                    viewOffset: headerHeight + 8,
+                });
+            }, 150);
+        },
+        [visibleBlocks, headerHeight],
+    );
+
+    useEffect(() => {
+        const targetBlockIndex = pendingScrollBlockIndexRef.current;
+        if (targetBlockIndex === null) return;
+
+        const visibleIndex = visibleBlocks.findIndex(
+            (item) => item.index === targetBlockIndex,
+        );
+        if (visibleIndex < 0) return;
+
+        pendingScrollBlockIndexRef.current = null;
+        const timer = setTimeout(() => {
+            listRef.current?.scrollToIndex({
+                index: visibleIndex,
+                animated: true,
+                viewOffset: headerHeight + 8,
+            });
+        }, 150);
+
+        return () => clearTimeout(timer);
+    }, [visibleBlocks, headerHeight]);
+
+    const handleSelectHeading = useCallback(
+        (heading: TocHeading) => {
+            const targetParentIndex =
+                heading.level === 2
+                    ? heading.blockIndex
+                    : heading.parentBlockIndex;
+
+            if (
+                targetParentIndex !== null &&
+                collapsedHeadings.has(targetParentIndex)
+            ) {
+                pendingScrollBlockIndexRef.current = heading.blockIndex;
+                setCollapsedHeadings((prev) => {
+                    const next = new Set(prev);
+                    next.delete(targetParentIndex);
+                    return next;
+                });
+                return;
+            }
+
+            scrollToBlockIndex(heading.blockIndex);
+        },
+        [collapsedHeadings, scrollToBlockIndex],
+    );
 
     const extraData = useMemo(
         () => ({
@@ -727,6 +802,7 @@ const Article = () => {
     return (
         <View style={styles.container}>
             <AnimatedLegendList
+                ref={listRef}
                 data={visibleBlocks}
                 extraData={extraData}
                 keyExtractor={keyExtractor}
@@ -734,6 +810,7 @@ const Article = () => {
                 renderItem={renderItem}
                 contentContainerStyle={[
                     styles.content,
+                    { paddingBottom: insets.bottom + 96 },
                     // With no hero image the title would sit under the transparent
                     // header, so push the content below it. Keep it immersive when
                     // there is a hero image.
@@ -880,6 +957,11 @@ const Article = () => {
                     </Pressable>
                 </View>
             </ModalBottomSheet>
+            <ArticleToolbarPill
+                blocks={blocks}
+                onScrollToTop={handleScrollToTop}
+                onSelectHeading={handleSelectHeading}
+            />
         </View>
     );
 };

@@ -5,6 +5,7 @@ import { ThemeColors } from "@/constants/Colors";
 import useNetworkStatus from "@/hooks/useNetworkStatus";
 import useTheme from "@/hooks/useTheme";
 import { useArticleCacheStore } from "@/stores/articleCache.store";
+import { useLayoutStore } from "@/stores/layout.store";
 import { router } from "expo-router";
 import { useMemo } from "react";
 import { StyleSheet, Text, View } from "react-native";
@@ -56,6 +57,8 @@ const OnThisDay = () => {
     const styles = useMemo(() => createStyles(colors), [colors]);
     const onScroll = useScreenScroll();
 
+    const headerHeight = useLayoutStore((state) => state.headerHeight);
+
     const isConnected = useNetworkStatus();
     const featuredData = useArticleCacheStore((state) => state.featuredData);
     const onThisDayArticles = featuredData?.onthisday || [];
@@ -96,6 +99,7 @@ const OnThisDay = () => {
                 contentContainerStyle={[
                     styles.listContent,
                     {
+                        paddingTop: headerHeight + 8,
                         paddingBottom: insets.bottom + 32,
                     },
                 ]}
@@ -153,9 +157,7 @@ const createStyles = (colors: ThemeColors) =>
             alignItems: "center",
             backgroundColor: colors.background,
         },
-        listContent: {
-            paddingTop: 100,
-        },
+        listContent: {},
 
         otdSectionDate: {
             paddingVertical: 6,

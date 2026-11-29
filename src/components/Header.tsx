@@ -4,6 +4,7 @@ import {
 } from "@/components/HeaderScroll";
 import { fraunces } from "@/constants/Typography";
 import { useTheme } from "@/hooks/useTheme";
+import { useLayoutStore } from "@/stores/layout.store";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -29,6 +30,8 @@ const Header = ({ title, canGoBack = false, rightComponent }: HeaderProps) => {
     const progress = useHeaderProgress();
     const isScrolled = useHeaderScrolled();
     const { colors, isDark } = useTheme();
+
+    const setHeaderHeight = useLayoutStore((state) => state.setHeaderHeight);
 
     // Dark status bar icons while the header is light (top); light once scrolled over dark gradient.
     const [scrolled, setScrolled] = useState(false);
@@ -59,6 +62,13 @@ const Header = ({ title, canGoBack = false, rightComponent }: HeaderProps) => {
         <View
             style={{
                 paddingTop: insets.top + 8,
+                paddingBottom: 8,
+            }}
+            onLayout={(e) => {
+                const height = Math.round(e.nativeEvent.layout.height);
+                if (height > 0) {
+                    setHeaderHeight(height);
+                }
             }}
         >
             <StatusBar style={isDark || scrolled ? "light" : "dark"} />

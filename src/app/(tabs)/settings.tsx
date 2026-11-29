@@ -12,10 +12,7 @@ import {
 import { clearHistory, useHistory } from "@/stores/articleHistory.store";
 import { useLayoutStore } from "@/stores/layout.store";
 import { useModalStore } from "@/stores/modal.store";
-import {
-    setPreference,
-    usePreferencesStore,
-} from "@/stores/preferences.store";
+import { setPreference, usePreferencesStore } from "@/stores/preferences.store";
 import {
     clearSavedArticles,
     useSavedArticles,
@@ -40,27 +37,27 @@ import RemixIcon, { IconName } from "react-native-remix-icon";
 
 type SettingsItem =
     | {
-        type: "theme";
-        title: string;
-        description: string;
-        icon: IconName;
-    }
+          type: "theme";
+          title: string;
+          description: string;
+          icon: IconName;
+      }
     | {
-        type: "textSize";
-        title: string;
-        description: string;
-        icon: IconName;
-    }
+          type: "textSize";
+          title: string;
+          description: string;
+          icon: IconName;
+      }
     | {
-        type: "navigation";
-        title: string;
-        description: string;
-        icon: IconName;
-        onPress: () => void;
-        disabled?: boolean;
-        rightIcon?: IconName;
-        rightIconColor?: string;
-    };
+          type: "navigation";
+          title: string;
+          description: string;
+          icon: IconName;
+          onPress: () => void;
+          disabled?: boolean;
+          rightIcon?: IconName;
+          rightIconColor?: string;
+      };
 
 type SettingsSection = {
     title: string;
@@ -79,6 +76,7 @@ const Settings = () => {
     const styles = useMemo(() => createStyles(colors), [colors]);
 
     const tabBarHeight = useLayoutStore((state) => state.tabBarHeight);
+    const headerHeight = useLayoutStore((state) => state.headerHeight);
 
     const scrollViewRef = useRef<ScrollViewInstance>(null);
     useScrollToTop(scrollViewRef);
@@ -273,8 +271,8 @@ const Settings = () => {
                         preferences.theme === "system"
                             ? `System (${colorScheme === "dark" ? "Dark" : "Light"})`
                             : preferences.theme === "dark"
-                                ? "Dark"
-                                : "Light",
+                              ? "Dark"
+                              : "Light",
                     icon: "palette-line",
                 },
             ],
@@ -307,8 +305,8 @@ const Settings = () => {
                         permissionStatus === "granted"
                             ? "checkbox-circle-fill"
                             : permissionStatus === "unsupported"
-                                ? undefined
-                                : "arrow-right-s-line",
+                              ? undefined
+                              : "arrow-right-s-line",
                     rightIconColor:
                         permissionStatus === "granted"
                             ? colors.accent
@@ -337,8 +335,8 @@ const Settings = () => {
                         savedArticles.length === 0
                             ? "No saved articles"
                             : savedArticles.length === 1
-                                ? `${savedArticles.length} article`
-                                : `${savedArticles.length} articles`,
+                              ? `${savedArticles.length} article`
+                              : `${savedArticles.length} articles`,
                     icon: "delete-bin-line",
                     onPress: confirmClearSaved,
                     disabled: savedArticles.length === 0,
@@ -350,8 +348,8 @@ const Settings = () => {
                         history.length === 0
                             ? "No reading history"
                             : history.length === 1
-                                ? `${history.length} article`
-                                : `${history.length} articles`,
+                              ? `${history.length} article`
+                              : `${history.length} articles`,
                     icon: "delete-bin-line",
                     onPress: confirmClearHistory,
                     disabled: history.length === 0,
@@ -559,6 +557,7 @@ const Settings = () => {
             contentContainerStyle={[
                 styles.content,
                 {
+                    paddingTop: headerHeight + 16,
                     paddingBottom: tabBarHeight + 16,
                 },
             ]}
@@ -590,8 +589,7 @@ const createStyles = (colors: ThemeColors) =>
             backgroundColor: colors.background,
         },
         content: {
-            padding: 16,
-            paddingTop: 120,
+            paddingHorizontal: 16,
             gap: 20,
         },
         section: {

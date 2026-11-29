@@ -38,6 +38,7 @@ const Home = () => {
     const styles = useMemo(() => createStyles(colors), [colors]);
 
     const tabBarHeight = useLayoutStore((state) => state.tabBarHeight);
+    const headerHeight = useLayoutStore((state) => state.headerHeight);
 
     const scrollViewRef = useRef<ScrollViewInstance>(null);
     useScrollToTop(scrollViewRef);
@@ -172,7 +173,7 @@ const Home = () => {
                 onScroll={onScroll}
                 contentContainerStyle={[
                     styles.sectionContainer,
-                    !featuredArticle && { paddingTop: insets.top + 60 },
+                    !featuredArticle && { paddingTop: headerHeight + 16 },
                     {
                         paddingBottom: tabBarHeight + 16,
                     },
@@ -531,7 +532,7 @@ const createStyles = (colors: ThemeColors) =>
         sectionContainer: {
             display: "flex",
             flexDirection: "column",
-            gap: 32,
+            gap: 54,
         },
 
         featuredCard: {
@@ -669,7 +670,6 @@ const createStyles = (colors: ThemeColors) =>
 
         sectionTitleContainer: {
             paddingHorizontal: 16,
-            marginTop: 24,
             marginBottom: 12,
         },
 

@@ -3,6 +3,7 @@ import { useScreenScroll } from "@/components/HeaderScroll";
 import { ThemeColors } from "@/constants/Colors";
 import { fraunces } from "@/constants/Typography";
 import useTheme from "@/hooks/useTheme";
+import { useLayoutStore } from "@/stores/layout.store";
 import { useModalStore } from "@/stores/modal.store";
 import {
     clearSavedArticles,
@@ -62,6 +63,8 @@ const Saved = () => {
     const { colors } = useTheme();
     const styles = useMemo(() => createStyles(colors), [colors]);
 
+    const headerHeight = useLayoutStore((state) => state.headerHeight);
+
     useEffect(() => {
         navigation.setOptions({
             headerRight: () => <ClearButton />,
@@ -96,7 +99,10 @@ const Saved = () => {
                 data={savedArticles}
                 contentContainerStyle={[
                     styles.listContent,
-                    { paddingBottom: insets.bottom + 32 },
+                    {
+                        paddingTop: headerHeight + 8,
+                        paddingBottom: insets.bottom + 32,
+                    },
                 ]}
                 onScroll={onScroll}
                 scrollEventThrottle={16}
@@ -141,9 +147,7 @@ const createStyles = (colors: ThemeColors) =>
             backgroundColor: colors.background,
         },
 
-        listContent: {
-            paddingTop: 100,
-        },
+        listContent: {},
 
         empty: {
             flex: 1,

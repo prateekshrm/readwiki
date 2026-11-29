@@ -34,6 +34,8 @@ const Search = () => {
     );
 
     const tabBarHeight = useLayoutStore((state) => state.tabBarHeight);
+    const headerHeight = useLayoutStore((state) => state.headerHeight);
+
     const navigation = useNavigation();
 
     const flatListRef = useRef<FlatListInstance>(null);
@@ -170,7 +172,14 @@ const Search = () => {
                 style={styles.container}
                 behavior={Platform.OS === "ios" ? "padding" : "height"}
             >
-                <View style={styles.searchContainer}>
+                <View
+                    style={[
+                        styles.searchContainer,
+                        {
+                            paddingTop: headerHeight + 16,
+                        },
+                    ]}
+                >
                     <View style={styles.inputWrapper}>
                         <RemixIcon
                             name="search-2-line"
@@ -273,7 +282,6 @@ const createStyles = (colors: ThemeColors, isDark: boolean) =>
         },
 
         searchContainer: {
-            paddingTop: 100,
             paddingHorizontal: 16,
             marginBottom: 16,
         },

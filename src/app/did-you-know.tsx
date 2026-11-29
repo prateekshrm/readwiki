@@ -5,6 +5,7 @@ import { ThemeColors } from "@/constants/Colors";
 import useNetworkStatus from "@/hooks/useNetworkStatus";
 import useTheme from "@/hooks/useTheme";
 import { useArticleCacheStore } from "@/stores/articleCache.store";
+import { useLayoutStore } from "@/stores/layout.store";
 import { router } from "expo-router";
 import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
@@ -16,6 +17,8 @@ const DidYouKnow = () => {
     const { colors } = useTheme();
     const styles = useMemo(() => createStyles(colors), [colors]);
     const onScroll = useScreenScroll();
+
+    const headerHeight = useLayoutStore((state) => state.headerHeight);
 
     const isConnected = useNetworkStatus();
     const featuredData = useArticleCacheStore((state) => state.featuredData);
@@ -61,6 +64,7 @@ const DidYouKnow = () => {
                 contentContainerStyle={[
                     styles.listContent,
                     {
+                        paddingTop: headerHeight + 8,
                         paddingBottom: insets.bottom + 32,
                     },
                 ]}
@@ -92,7 +96,5 @@ const createStyles = (colors: ThemeColors) =>
             backgroundColor: colors.background,
         },
 
-        listContent: {
-            paddingTop: 100,
-        },
+        listContent: {},
     });

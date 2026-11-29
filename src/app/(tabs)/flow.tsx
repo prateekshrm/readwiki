@@ -158,6 +158,7 @@ const Flow = () => {
 
     const insets = useSafeAreaInsets();
     const tabBarHeight = useLayoutStore((state) => state.tabBarHeight);
+    const headerHeight = useLayoutStore((state) => state.headerHeight);
     const isConnected = useNetworkStatus();
     const isConnectedRef = useRef(isConnected);
     isConnectedRef.current = isConnected;
@@ -392,7 +393,7 @@ const Flow = () => {
         }
     }, []);
 
-    const bottomPadding = (tabBarHeight || 88) + 20;
+    const bottomPadding = (tabBarHeight || 88) + 16;
 
     const renderItem = useCallback(
         ({ item, index }: any) => {
@@ -497,7 +498,7 @@ const Flow = () => {
                     </View>
 
                     {index === 0 && !hasSwiped && (
-                        <SwipeHint topOffset={insets.top + 64} />
+                        <SwipeHint topOffset={headerHeight + 8} />
                     )}
                 </View>
             );

@@ -1,4 +1,5 @@
 import { fraunces, frauncesItalic } from "@/constants/Typography";
+import { useLayoutStore } from "@/stores/layout.store";
 import { completeOnboarding } from "@/stores/preferences.store";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
@@ -9,6 +10,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const Onboarding = () => {
     const insets = useSafeAreaInsets();
+
+    const headerHeight = useLayoutStore((state) => state.headerHeight);
 
     const finish = () => {
         completeOnboarding();
@@ -43,7 +46,7 @@ const Onboarding = () => {
                 style={[
                     styles.content,
                     {
-                        paddingTop: insets.top + 20,
+                        paddingTop: headerHeight + 8,
                         paddingBottom: insets.bottom + 24,
                     },
                 ]}

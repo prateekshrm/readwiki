@@ -20,6 +20,7 @@ import {
 } from "@/services/articleParser";
 import { getFullArticle } from "@/services/wikipedia";
 import { addToHistory } from "@/stores/articleHistory.store";
+import { useLayoutStore } from "@/stores/layout.store";
 import { usePreferencesStore } from "@/stores/preferences.store";
 import { toggleSavedArticle, useIsSaved } from "@/stores/savedArticles.store";
 import { toast } from "@/stores/toast.store";
@@ -428,6 +429,8 @@ const Article = () => {
     const { colors } = useTheme();
     const styles = useMemo(() => createStyles(colors), [colors]);
 
+    const headerHeight = useLayoutStore((state) => state.headerHeight);
+
     const [blocks, setBlocks] = useState<Block[]>([]);
     const [references, setReferences] = useState<Record<string, Span[]>>({});
     const [collapsedHeadings, setCollapsedHeadings] = useState<Set<number>>(
@@ -734,7 +737,7 @@ const Article = () => {
                     // With no hero image the title would sit under the transparent
                     // header, so push the content below it. Keep it immersive when
                     // there is a hero image.
-                    !meta?.heroImage && { paddingTop: insets.top + 52 },
+                    !meta?.heroImage && { paddingTop: headerHeight + 8 },
                 ]}
                 onScroll={onScroll}
                 scrollEventThrottle={16}
@@ -777,7 +780,13 @@ const Article = () => {
                                 </Pressable>
                             )}
 
-                            <Text style={[fraunces, styles.title]}>
+                            <Text
+                                style={[
+                                    fraunces,
+                                    styles.title,
+                                    meta?.heroImage && { marginTop: 20 },
+                                ]}
+                            >
                                 {meta.title}
                             </Text>
 
@@ -921,7 +930,6 @@ const createStyles = (colors: ThemeColors) =>
             fontSize: 34,
             color: colors.text,
             paddingHorizontal: 16,
-            marginTop: 20,
         },
 
         description: {

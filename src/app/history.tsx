@@ -9,6 +9,7 @@ import {
     removeFromHistory,
     useHistory,
 } from "@/stores/articleHistory.store";
+import { useLayoutStore } from "@/stores/layout.store";
 import { useModalStore } from "@/stores/modal.store";
 import { router, useNavigation } from "expo-router";
 import { useEffect, useMemo } from "react";
@@ -63,6 +64,8 @@ const History = () => {
     const { colors } = useTheme();
     const styles = useMemo(() => createStyles(colors), [colors]);
 
+    const headerHeight = useLayoutStore((state) => state.headerHeight);
+
     useEffect(() => {
         navigation.setOptions({
             headerRight: () => <ClearButton />,
@@ -96,7 +99,10 @@ const History = () => {
                 data={history}
                 contentContainerStyle={[
                     styles.listContent,
-                    { paddingBottom: insets.bottom + 32 },
+                    {
+                        paddingTop: headerHeight + 8,
+                        paddingBottom: insets.bottom + 32,
+                    },
                 ]}
                 onScroll={onScroll}
                 scrollEventThrottle={16}
@@ -143,9 +149,7 @@ const createStyles = (colors: ThemeColors) =>
             backgroundColor: colors.background,
         },
 
-        listContent: {
-            paddingTop: 100,
-        },
+        listContent: {},
 
         empty: {
             flex: 1,

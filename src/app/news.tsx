@@ -5,6 +5,7 @@ import { ThemeColors } from "@/constants/Colors";
 import useNetworkStatus from "@/hooks/useNetworkStatus";
 import useTheme from "@/hooks/useTheme";
 import { useArticleCacheStore } from "@/stores/articleCache.store";
+import { useLayoutStore } from "@/stores/layout.store";
 import { stripHtml } from "@/utils/html";
 import { router } from "expo-router";
 import { useMemo } from "react";
@@ -17,6 +18,8 @@ const News = () => {
     const { colors } = useTheme();
     const styles = useMemo(() => createStyles(colors), [colors]);
     const onScroll = useScreenScroll();
+
+    const headerHeight = useLayoutStore((state) => state.headerHeight);
 
     const isConnected = useNetworkStatus();
     const featuredData = useArticleCacheStore((state) => state.featuredData);
@@ -58,6 +61,7 @@ const News = () => {
                 contentContainerStyle={[
                     styles.listContent,
                     {
+                        paddingTop: headerHeight + 8,
                         paddingBottom: insets.bottom + 32,
                     },
                 ]}
@@ -95,7 +99,5 @@ const createStyles = (colors: ThemeColors) =>
             alignItems: "center",
             backgroundColor: colors.background,
         },
-        listContent: {
-            paddingTop: 100,
-        },
+        listContent: {},
     });

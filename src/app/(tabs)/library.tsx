@@ -23,12 +23,13 @@ import Animated from "react-native-reanimated";
 import RemixIcon from "react-native-remix-icon";
 
 const Library = () => {
-    const { colors, isDark } = useTheme();
+    const { colors } = useTheme();
     const styles = useMemo(() => createStyles(colors), [colors]);
     const history = useHistory();
     const onScroll = useScreenScroll();
 
     const tabBarHeight = useLayoutStore((state) => state.tabBarHeight);
+    const headerHeight = useLayoutStore((state) => state.headerHeight);
 
     const scrollViewRef = useRef<ScrollViewInstance>(null);
     useScrollToTop(scrollViewRef);
@@ -41,7 +42,10 @@ const Library = () => {
                 ref={scrollViewRef}
                 contentContainerStyle={[
                     styles.content,
-                    { paddingBottom: tabBarHeight + 16 },
+                    {
+                        paddingTop: headerHeight + 16,
+                        paddingBottom: tabBarHeight + 16,
+                    },
                 ]}
                 showsVerticalScrollIndicator={false}
                 onScroll={onScroll}
@@ -148,9 +152,7 @@ const createStyles = (colors: ThemeColors) =>
             backgroundColor: colors.background,
         },
 
-        content: {
-            paddingTop: 100,
-        },
+        content: {},
 
         // ── Section layout (mirrors home screen trending section) ──
         section: {
@@ -190,7 +192,9 @@ const createStyles = (colors: ThemeColors) =>
         },
 
         linkContainer: {
-            padding: 16,
+            paddingTop: 8,
+            paddingHorizontal: 16,
+            paddingBottom: 16,
             gap: 12,
         },
 

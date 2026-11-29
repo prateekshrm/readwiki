@@ -3,6 +3,7 @@ import { useScreenScroll } from "@/components/HeaderScroll";
 import { ThemeColors } from "@/constants/Colors";
 import { fraunces, frauncesItalic } from "@/constants/Typography";
 import useTheme from "@/hooks/useTheme";
+import { useLayoutStore } from "@/stores/layout.store";
 import * as Application from "expo-application";
 import { Image, ImageSource } from "expo-image";
 import * as Linking from "expo-linking";
@@ -67,12 +68,15 @@ export default function About() {
     const { colors } = useTheme();
     const styles = useMemo(() => createStyles(colors), [colors]);
 
+    const headerHeight = useLayoutStore((state) => state.headerHeight);
+
     return (
         <Animated.ScrollView
             style={styles.container}
             contentContainerStyle={[
                 styles.content,
                 {
+                    paddingTop: headerHeight + 8,
                     paddingBottom: insets.bottom + 32,
                 },
             ]}
@@ -94,18 +98,6 @@ export default function About() {
                 <Text style={styles.version}>
                     Version: {Application.nativeApplicationVersion}
                 </Text>
-
-                {/* <Pressable
-                    style={styles.linkChip}
-                    onPress={() => Linking.openURL(REPOSITORY_URL)}
-                >
-                    <RemixIcon
-                        name="github-fill"
-                        size={16}
-                        color={colors.text}
-                    />
-                    <Text style={styles.linkChipText}>GitHub</Text>
-                </Pressable> */}
 
                 <Button
                     text="Github"
@@ -223,7 +215,6 @@ const createStyles = (colors: ThemeColors) =>
         },
         content: {
             padding: 20,
-            paddingTop: 120,
             paddingBottom: 32,
             gap: 12,
         },

@@ -236,7 +236,7 @@ const Home = () => {
                             <View style={styles.featuredCardBadge}>
                                 <RemixIcon
                                     name="star-fill"
-                                    size={13}
+                                    size={12}
                                     color="#FFFFFF"
                                     fallback={null}
                                 />
@@ -603,22 +603,22 @@ const createStyles = (colors: ThemeColors) =>
         featuredCardBadge: {
             flexDirection: "row",
             alignItems: "center",
-            gap: 6,
+            gap: 5,
             alignSelf: "flex-start",
-            backgroundColor: "rgba(255,255,255,0.18)",
-            borderWidth: 1,
-            borderColor: "rgba(255,255,255,0.3)",
-            paddingHorizontal: 12,
-            paddingVertical: 6,
+            backgroundColor: "rgba(0,0,0,0.35)",
+            paddingHorizontal: 10,
+            paddingVertical: 5,
             borderRadius: 999,
+            marginBottom: 2,
         },
 
         featuredCardBadgeText: {
             textTransform: "uppercase",
             fontSize: 12,
-            letterSpacing: 1,
-            fontFamily: "DMSans-Bold",
-            color: "#FFFFFF",
+            lineHeight: 14,
+            letterSpacing: 1.2,
+            fontFamily: "DMSans-SemiBold",
+            color: "rgba(255,255,255,0.95)",
         },
 
         featuredCardTitle: {

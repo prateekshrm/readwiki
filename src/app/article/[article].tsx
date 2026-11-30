@@ -23,6 +23,7 @@ import {
     type Span,
 } from "@/services/articleParser";
 import { getFullArticle, type ArticleLanguage } from "@/services/wikipedia";
+import { useArticleCacheStore } from "@/stores/articleCache.store";
 import { addToHistory } from "@/stores/articleHistory.store";
 import { useLayoutStore } from "@/stores/layout.store";
 import {
@@ -740,11 +741,27 @@ const Article = () => {
                         readAt: Date.now(),
                     });
 
-                    if (data.html) {
-                        const { blocks: parsed, references: parsedRefs } =
-                            parseArticleContent(data.html, {
-                                hasHeroImage: !!articleMeta.heroImage,
-                            });
+                    let parsed = data.blocks;
+                    let parsedRefs = data.references;
+
+                    if ((!parsed || !parsedRefs) && data.html) {
+                        const result = parseArticleContent(data.html, {
+                            hasHeroImage: !!articleMeta.heroImage,
+                        });
+                        parsed = result.blocks;
+                        parsedRefs = result.references;
+                        useArticleCacheStore.getState().setCachedArticle(
+                            article,
+                            {
+                                ...data,
+                                blocks: parsed,
+                                references: parsedRefs,
+                            },
+                            activeLang,
+                        );
+                    }
+
+                    if (parsed && parsedRefs) {
                         const initialCollapsed = new Set<number>();
                         for (let i = 0; i < parsed.length; i++) {
                             const b = parsed[i];
@@ -771,7 +788,16 @@ const Article = () => {
     );
 
     useEffect(() => {
-        loadArticle();
+        let cancelled = false;
+        const frameId = requestAnimationFrame(() => {
+            if (!cancelled) {
+                void loadArticle();
+            }
+        });
+        return () => {
+            cancelled = true;
+            cancelAnimationFrame(frameId);
+        };
     }, [loadArticle]);
 
     const handleRefresh = useCallback(async () => {

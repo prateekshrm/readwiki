@@ -1,3 +1,4 @@
+import type { Block, Span } from "@/services/articleParser";
 import { create } from "zustand";
 
 export type ArticleLanguage = {
@@ -17,6 +18,8 @@ export type ArticleData = {
     heroHeight?: number;
     thumbnail?: string;
     languages?: ArticleLanguage[];
+    blocks?: Block[];
+    references?: Record<string, Span[]>;
 };
 
 const MAX_ARTICLES = 5;

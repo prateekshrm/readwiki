@@ -362,3 +362,32 @@ export const cancelAllNotifications = async () => {
         console.warn("Failed to cancel notifications:", error);
     }
 };
+
+let reschedulePromise: Promise<void> | null = null;
+
+export const rescheduleTomorrowFeaturedNotification = async () => {
+    const run = async () => {
+        if (schedulePromise) {
+            try {
+                await schedulePromise;
+            } catch {
+                // Ignore errors from previous scheduling attempt
+            }
+        }
+        await cancelAllNotifications();
+        await scheduleTomorrowFeaturedNotification();
+    };
+
+    const nextPromise = (reschedulePromise ?? Promise.resolve())
+        .catch(() => {})
+        .then(run);
+    reschedulePromise = nextPromise;
+
+    try {
+        await nextPromise;
+    } finally {
+        if (reschedulePromise === nextPromise) {
+            reschedulePromise = null;
+        }
+    }
+};

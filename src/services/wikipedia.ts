@@ -116,7 +116,7 @@ export const getTomorrowFeaturedArticleTitle = async () => {
 
         const data = await response.json();
 
-        return data.tfa.titles.normalized;
+        return data?.tfa?.titles?.normalized ?? null;
     } catch (error) {
         console.log(error);
         return null;

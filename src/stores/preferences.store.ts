@@ -106,6 +106,8 @@ export const usePreferencesStore = create<PreferencesState>((set, get) => ({
         key: K,
         value: Preferences[K],
     ) => {
+        const prevLanguage = get().language;
+
         set((state) => {
             const updated = { ...state, [key]: value };
             if (key === "theme") {
@@ -131,6 +133,19 @@ export const usePreferencesStore = create<PreferencesState>((set, get) => ({
 
             return { [key]: value };
         });
+
+        if (key === "language" && value !== prevLanguage) {
+            void import("@/services/notification")
+                .then(({ rescheduleTomorrowFeaturedNotification }) =>
+                    rescheduleTomorrowFeaturedNotification(),
+                )
+                .catch((error) =>
+                    console.warn(
+                        "Failed to reschedule notifications after language change:",
+                        error,
+                    ),
+                );
+        }
     },
 
     completeOnboarding: () => {

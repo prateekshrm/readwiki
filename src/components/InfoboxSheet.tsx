@@ -398,7 +398,7 @@ const InfoboxSheet = ({
             </View>
 
             <ModalBottomSheet
-                detents={[0, "70%", "content"]}
+                detents={[0, "80%", "content"]}
                 index={sheetIndex}
                 onIndexChange={setSheetIndex}
                 onCloseRequest={handleCloseSheet}

@@ -22,7 +22,7 @@ import {
     type Block,
     type Span,
 } from "@/services/articleParser";
-import { getFullArticle } from "@/services/wikipedia";
+import { getFullArticle, type ArticleLanguage } from "@/services/wikipedia";
 import { addToHistory } from "@/stores/articleHistory.store";
 import { useLayoutStore } from "@/stores/layout.store";
 import {
@@ -72,18 +72,18 @@ const openImage = (src: string) => {
     });
 };
 
-const articleUrl = (item: any) =>
+const articleUrl = (item: any, lang?: string) =>
     item.fullurl ??
     item.canonicalurl ??
-    `https://${getPreferences().language || "en"}.wikipedia.org/wiki/${encodeURIComponent(
+    `https://${lang || getPreferences().language || "en"}.wikipedia.org/wiki/${encodeURIComponent(
         String(item.title).replace(/ /g, "_"),
     )}`;
 
-const shareArticle = async (item: any) => {
+const shareArticle = async (item: any, lang?: string) => {
     try {
         await Share.share({
-            message: articleUrl(item),
-            url: articleUrl(item),
+            message: articleUrl(item, lang),
+            url: articleUrl(item, lang),
             title: item.title,
         });
     } catch {
@@ -91,9 +91,9 @@ const shareArticle = async (item: any) => {
     }
 };
 
-const openOnWikipedia = async (item: ArticleMeta) => {
+const openOnWikipedia = async (item: ArticleMeta, lang?: string) => {
     try {
-        await Linking.openURL(articleUrl(item));
+        await Linking.openURL(articleUrl(item, lang));
     } catch (error) {
         console.log("Failed to open article on Wikipedia:", error);
         toast.error(
@@ -429,9 +429,13 @@ const ArticleBlockItem = memo(
 ArticleBlockItem.displayName = "ArticleBlockItem";
 
 const Article = () => {
-    const { article } = useLocalSearchParams<{ article: string }>();
+    const { article, lang } = useLocalSearchParams<{
+        article: string;
+        lang?: string;
+    }>();
     const navigation = useNavigation();
     const preferences = usePreferencesStore();
+    const activeLang = lang || preferences.language || "en";
     const insets = useSafeAreaInsets();
     const onScroll = useScreenScroll();
     const { colors } = useTheme();
@@ -443,6 +447,7 @@ const Article = () => {
 
     const [blocks, setBlocks] = useState<Block[]>([]);
     const [references, setReferences] = useState<Record<string, Span[]>>({});
+    const [languages, setLanguages] = useState<ArticleLanguage[]>([]);
     const [collapsedHeadings, setCollapsedHeadings] = useState<Set<number>>(
         () => new Set(),
     );
@@ -509,14 +514,24 @@ const Article = () => {
     const handleShare = useCallback(() => {
         if (!activeMeta) return;
         setMenuIndex(0);
-        shareArticle(activeMeta);
-    }, [activeMeta]);
+        shareArticle(activeMeta, activeLang);
+    }, [activeMeta, activeLang]);
 
     const handleReadOnWikipedia = useCallback(() => {
         if (!activeMeta) return;
         setMenuIndex(0);
-        openOnWikipedia(activeMeta);
-    }, [activeMeta]);
+        openOnWikipedia(activeMeta, activeLang);
+    }, [activeMeta, activeLang]);
+
+    const handleSelectLanguage = useCallback((language: ArticleLanguage) => {
+        router.navigate({
+            pathname: "/article/[article]",
+            params: {
+                article: language.title,
+                lang: language.lang,
+            },
+        });
+    }, []);
 
     const handleToggleHeading = useCallback((index: number) => {
         setCollapsedHeadings((prev) => {
@@ -695,7 +710,11 @@ const Article = () => {
         async (forceRefresh = false) => {
             if (!article) return;
             try {
-                const data = await getFullArticle(article, forceRefresh);
+                const data = await getFullArticle(
+                    article,
+                    forceRefresh,
+                    activeLang,
+                );
 
                 if (data) {
                     const articleMeta: ArticleMeta = {
@@ -708,6 +727,7 @@ const Article = () => {
                     };
 
                     setMeta(articleMeta);
+                    setLanguages(data.languages ?? []);
 
                     // Track this article in reading history.
                     addToHistory({
@@ -743,7 +763,7 @@ const Article = () => {
                 setLoading(false);
             }
         },
-        [article],
+        [article, activeLang],
     );
 
     useEffect(() => {
@@ -884,6 +904,7 @@ const Article = () => {
 
             <ArticlePreviewSheet
                 title={previewTitle}
+                lang={activeLang}
                 onDismiss={handleDismissPreview}
             />
 
@@ -962,8 +983,10 @@ const Article = () => {
             </ModalBottomSheet>
             <ArticleToolbarPill
                 blocks={blocks}
+                languages={languages}
                 onScrollToTop={handleScrollToTop}
                 onSelectHeading={handleSelectHeading}
+                onSelectLanguage={handleSelectLanguage}
             />
         </View>
     );

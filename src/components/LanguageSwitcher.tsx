@@ -295,6 +295,7 @@ export function LanguageSwitcher({ onLanguagesLoaded }: LanguageSwitcherProps) {
                     ) : (
                         <LegendList
                             data={filteredLanguages}
+                            extraData={colors}
                             keyExtractor={(item) => item.code}
                             renderItem={renderLanguageItem}
                             estimatedItemSize={64}
@@ -436,7 +437,7 @@ const createStyles = (colors: ThemeColors) =>
             backgroundColor: colors.backgroundMuted,
         },
         languageItemPressed: {
-            opacity: 0.8,
+            filter: "brightness(0.90)",
         },
         languageTextWrapper: {
             flex: 1,

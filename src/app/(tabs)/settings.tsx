@@ -562,7 +562,7 @@ const Settings = () => {
                 {
                     type: "navigation",
                     title: "Send Feedback",
-                    description: "Share suggestions to improve ReadWiki",
+                    description: "Suggest improvements to ReadWiki",
                     icon: "feedback-line",
                     onPress: () => handleContactSupport("feedback"),
                 },

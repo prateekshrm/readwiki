@@ -13,6 +13,7 @@ import Loader from "./Loader";
 
 type ArticlePreviewSheetProps = {
     title: string | null;
+    lang?: string;
     onDismiss: () => void;
 };
 
@@ -26,6 +27,7 @@ type WikiSummary = {
 
 const ArticlePreviewSheet = ({
     title,
+    lang,
     onDismiss,
 }: ArticlePreviewSheetProps) => {
     const { colors } = useTheme();
@@ -49,7 +51,7 @@ const ArticlePreviewSheet = ({
         setLoading(true);
         setSummary(null);
 
-        getArticleSummary(title)
+        getArticleSummary(title, false, lang)
             .then((data) => {
                 if (!cancelled) {
                     setSummary(data);
@@ -70,7 +72,7 @@ const ArticlePreviewSheet = ({
         return () => {
             cancelled = true;
         };
-    }, [title]);
+    }, [title, lang]);
 
     const activeTitle = title ?? lastTitleRef.current;
     const heroImage =
@@ -96,7 +98,9 @@ const ArticlePreviewSheet = ({
         if (articleToOpen) {
             router.navigate({
                 pathname: "/article/[article]",
-                params: { article: articleToOpen },
+                params: lang
+                    ? { article: articleToOpen, lang }
+                    : { article: articleToOpen },
             });
         }
     };

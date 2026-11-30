@@ -1,5 +1,13 @@
 import { create } from "zustand";
 
+export type ArticleLanguage = {
+    lang: string;
+    langname: string;
+    autonym: string;
+    title: string;
+    url?: string;
+};
+
 export type ArticleData = {
     html: string;
     title: string;
@@ -8,15 +16,17 @@ export type ArticleData = {
     heroWidth?: number;
     heroHeight?: number;
     thumbnail?: string;
+    languages?: ArticleLanguage[];
 };
 
 const MAX_ARTICLES = 5;
 
-const normalizeKey = (title: string): string => {
+const normalizeKey = (title: string, language?: string): string => {
+    const langPrefix = (language || "default").trim().toLowerCase();
     try {
-        return decodeURIComponent(title).trim().replace(/_/g, " ").toLowerCase();
+        return `${langPrefix}:${decodeURIComponent(title).trim().replace(/_/g, " ").toLowerCase()}`;
     } catch {
-        return title.trim().replace(/_/g, " ").toLowerCase();
+        return `${langPrefix}:${title.trim().replace(/_/g, " ").toLowerCase()}`;
     }
 };
 
@@ -30,9 +40,13 @@ interface ArticleCacheState {
     clearFeaturedData: () => void;
 
     // Article cache actions
-    getCachedArticle: (title: string) => ArticleData | null;
-    setCachedArticle: (title: string, data: ArticleData) => void;
-    clearCachedArticle: (title?: string) => void;
+    getCachedArticle: (title: string, language?: string) => ArticleData | null;
+    setCachedArticle: (
+        title: string,
+        data: ArticleData,
+        language?: string,
+    ) => void;
+    clearCachedArticle: (title?: string, language?: string) => void;
 
     // Invalidate everything
     clearAllCache: () => void;
@@ -47,8 +61,8 @@ export const useArticleCacheStore = create<ArticleCacheState>((set, get) => ({
 
     clearFeaturedData: () => set({ featuredData: null }),
 
-    getCachedArticle: (title: string) => {
-        const key = normalizeKey(title);
+    getCachedArticle: (title: string, language?: string) => {
+        const key = normalizeKey(title, language);
         const article = get().cachedArticles[key];
         if (!article) return null;
 
@@ -63,8 +77,8 @@ export const useArticleCacheStore = create<ArticleCacheState>((set, get) => ({
         return article;
     },
 
-    setCachedArticle: (title: string, data: ArticleData) => {
-        const key = normalizeKey(title);
+    setCachedArticle: (title: string, data: ArticleData, language?: string) => {
+        const key = normalizeKey(title, language);
 
         set((state) => {
             const nextKeys = [
@@ -87,13 +101,13 @@ export const useArticleCacheStore = create<ArticleCacheState>((set, get) => ({
         });
     },
 
-    clearCachedArticle: (title?: string) => {
+    clearCachedArticle: (title?: string, language?: string) => {
         if (!title) {
             set({ cachedArticles: {}, recentArticleKeys: [] });
             return;
         }
 
-        const key = normalizeKey(title);
+        const key = normalizeKey(title, language);
         set((state) => {
             const nextArticles = { ...state.cachedArticles };
             delete nextArticles[key];

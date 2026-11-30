@@ -163,6 +163,7 @@ export default function Licenses() {
         <View style={styles.container}>
             <AnimatedLegendList
                 data={libraries}
+                extraData={colors}
                 keyExtractor={(item) => item.id || item.name}
                 estimatedItemSize={64}
                 recycleItems

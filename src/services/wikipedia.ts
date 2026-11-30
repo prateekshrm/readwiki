@@ -1,8 +1,12 @@
-import { ArticleData, useArticleCacheStore } from "@/stores/articleCache.store";
+import {
+    ArticleData,
+    ArticleLanguage,
+    useArticleCacheStore,
+} from "@/stores/articleCache.store";
 import { getPreferences } from "@/stores/preferences.store";
 import { fetch } from "react-native-nitro-fetch";
 
-export type { ArticleData };
+export type { ArticleData, ArticleLanguage };
 
 export type WikipediaLanguage = {
     code: string;
@@ -132,12 +136,14 @@ const toThumbnail = (url?: string) =>
 export const getFullArticle = async (
     title: string,
     forceRefresh = false,
+    language?: string,
 ): Promise<ArticleData | null> => {
+    const activeLang = language || getLanguage();
     try {
         if (!forceRefresh) {
             const cachedData = useArticleCacheStore
                 .getState()
-                .getCachedArticle(title);
+                .getCachedArticle(title, activeLang);
 
             if (cachedData) {
                 return cachedData;
@@ -147,7 +153,7 @@ export const getFullArticle = async (
         const encodedTitle = encodeURIComponent(title);
 
         const response = await fetch(
-            `https://${getLanguage()}.wikipedia.org/w/api.php?action=parse&format=json&redirects=1&prop=text|tocdata|revid|displaytitle|images|properties&page=${encodedTitle}`,
+            `https://${activeLang}.wikipedia.org/w/api.php?action=parse&format=json&redirects=1&prop=text|tocdata|revid|displaytitle|images|properties|langlinks&page=${encodedTitle}`,
             {
                 headers: WIKI_HEADERS,
             },
@@ -246,6 +252,23 @@ export const getFullArticle = async (
             }
         }
 
+        const rawLangLinks = Array.isArray(data?.parse?.langlinks)
+            ? data.parse.langlinks
+            : [];
+
+        const languages: ArticleLanguage[] = rawLangLinks
+            .filter((item: any) => item?.lang && (item?.["*"] || item?.title))
+            .map((item: any) => ({
+                lang: String(item.lang),
+                langname: String(item.langname || item.autonym || item.lang),
+                autonym: String(item.autonym || item.langname || item.lang),
+                title: String(item["*"] || item.title),
+                url: item.url ? String(item.url) : undefined,
+            }))
+            .sort((a: ArticleLanguage, b: ArticleLanguage) =>
+                a.langname.localeCompare(b.langname),
+            );
+
         const articleData: ArticleData = {
             html,
             title: parsedTitle,
@@ -254,9 +277,12 @@ export const getFullArticle = async (
             heroWidth,
             heroHeight,
             thumbnail: toThumbnail(heroImage),
+            languages,
         };
 
-        useArticleCacheStore.getState().setCachedArticle(title, articleData);
+        useArticleCacheStore
+            .getState()
+            .setCachedArticle(title, articleData, activeLang);
 
         return articleData;
     } catch (error) {
@@ -264,7 +290,7 @@ export const getFullArticle = async (
         if (forceRefresh) {
             const cached = useArticleCacheStore
                 .getState()
-                .getCachedArticle(title);
+                .getCachedArticle(title, activeLang);
             if (cached) {
                 return cached;
             }
@@ -278,12 +304,14 @@ export const getFullArticle = async (
 export const getArticleSummary = async (
     title: string,
     forceRefresh = false,
+    language?: string,
 ) => {
     try {
         const encodedTitle = encodeURIComponent(title);
+        const activeLang = language || getLanguage();
 
         const response = await fetch(
-            `https://${getLanguage()}.wikipedia.org/api/rest_v1/page/summary/${encodedTitle}`,
+            `https://${activeLang}.wikipedia.org/api/rest_v1/page/summary/${encodedTitle}`,
             {
                 headers: WIKI_HEADERS,
             },

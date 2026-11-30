@@ -96,6 +96,7 @@ export default (): ExpoConfig => {
                 },
             ],
             "./plugins/withShortcutKeep",
+            "react-native-legal",
             [
                 "expo-quick-actions",
                 {

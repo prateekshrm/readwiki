@@ -150,6 +150,10 @@ export default function RootLayout() {
                     />
                     <Stack.Screen name="saved" options={{ title: "Saved" }} />
                     <Stack.Screen name="about" options={{ title: "About" }} />
+                    <Stack.Screen
+                        name="licenses"
+                        options={{ title: "Licenses" }}
+                    />
                 </Stack>
             </HeaderScrollProvider>
         </BottomSheetProvider>

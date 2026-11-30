@@ -7,6 +7,7 @@ import { useLayoutStore } from "@/stores/layout.store";
 import * as Application from "expo-application";
 import { Image, ImageSource } from "expo-image";
 import * as Linking from "expo-linking";
+import { router } from "expo-router";
 import { useMemo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
@@ -184,6 +185,43 @@ export default function About() {
                     />
                 </Pressable>
             ))}
+
+            <Text style={styles.sectionTitle}>Legal</Text>
+
+            <Pressable
+                style={({ pressed }) => [
+                    styles.link,
+                    pressed && styles.linkPressed,
+                ]}
+                onPress={() => router.navigate("/licenses")}
+            >
+                <View style={styles.linkLeft}>
+                    <View style={styles.linkIconContainer}>
+                        <RemixIcon
+                            name="scales-3-line"
+                            size={20}
+                            color={colors.accent}
+                            fallback={null}
+                        />
+                    </View>
+
+                    <View style={styles.linkTextWrapper}>
+                        <Text style={styles.linkTitle}>
+                            Open Source Licenses
+                        </Text>
+                        <Text style={styles.linkSubtitle}>
+                            Libraries and acknowledgements
+                        </Text>
+                    </View>
+                </View>
+
+                <RemixIcon
+                    name="arrow-right-s-line"
+                    size={22}
+                    color={colors.textSecondary}
+                    fallback={null}
+                />
+            </Pressable>
 
             <View style={styles.footer}>
                 <Text style={styles.footerText}>

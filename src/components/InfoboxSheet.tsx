@@ -57,6 +57,7 @@ const InfoboxImageCard = memo(
                 </Pressable>
                 {!!image.caption && (
                     <Text
+                        selectable
                         style={[
                             styles.imageCaption,
                             {
@@ -151,6 +152,7 @@ const InfoboxImagesBlock = memo(
                     </View>
                     {!!caption && (
                         <Text
+                            selectable
                             style={[
                                 styles.imageCaption,
                                 {
@@ -190,6 +192,7 @@ const InfoboxImagesBlock = memo(
                     </View>
                     {!!caption && (
                         <Text
+                            selectable
                             style={[
                                 styles.imageCaption,
                                 {
@@ -218,6 +221,7 @@ const InfoboxImagesBlock = memo(
                 ))}
                 {!!caption && (
                     <Text
+                        selectable
                         style={[
                             styles.imageCaption,
                             {
@@ -432,6 +436,7 @@ const InfoboxSheet = ({
                     {!!displayTitle && (
                         <View style={styles.titleContainer}>
                             <Text
+                                selectable
                                 style={[
                                     fraunces,
                                     styles.infoboxTitle,
@@ -492,6 +497,7 @@ const InfoboxSheet = ({
                                         style={styles.subheaderContainer}
                                     >
                                         <RichText
+                                            selectable
                                             spans={item.values}
                                             onLinkPress={handleSheetLinkPress}
                                             onRefPress={
@@ -517,7 +523,10 @@ const InfoboxSheet = ({
                                         key={`header-${index}`}
                                         style={styles.sectionHeaderContainer}
                                     >
-                                        <Text style={styles.sectionHeaderText}>
+                                        <Text
+                                            selectable
+                                            style={styles.sectionHeaderText}
+                                        >
                                             {item.title}
                                         </Text>
                                     </View>
@@ -532,13 +541,17 @@ const InfoboxSheet = ({
                                             style={styles.scoreCard}
                                         >
                                             {!!item.label && (
-                                                <Text style={styles.scoreLabel}>
+                                                <Text
+                                                    selectable
+                                                    style={styles.scoreLabel}
+                                                >
                                                     {item.label.toUpperCase()}
                                                 </Text>
                                             )}
                                             <View style={styles.scoreRow}>
                                                 <View style={styles.scoreCol}>
                                                     <RichText
+                                                        selectable
                                                         spans={
                                                             item.columns[0]
                                                                 ?.spans || []
@@ -575,6 +588,7 @@ const InfoboxSheet = ({
                                                 </Text>
                                                 <View style={styles.scoreCol}>
                                                     <RichText
+                                                        selectable
                                                         spans={
                                                             item.columns[1]
                                                                 ?.spans || []
@@ -702,6 +716,7 @@ const InfoboxSheet = ({
                                                 }
                                             >
                                                 <Text
+                                                    selectable
                                                     style={
                                                         styles.comparisonLabelText
                                                     }
@@ -827,6 +842,7 @@ const InfoboxSheet = ({
                                                         {col.spans.length >
                                                             0 && (
                                                             <RichText
+                                                                selectable
                                                                 spans={
                                                                     col.spans
                                                                 }
@@ -879,6 +895,7 @@ const InfoboxSheet = ({
                                     ]}
                                 >
                                     <Text
+                                        selectable
                                         style={[
                                             styles.rowLabel,
                                             { fontSize: 14 * fontScale },
@@ -937,6 +954,7 @@ const InfoboxSheet = ({
                                             })}
                                             {item.values.length > 0 && (
                                                 <RichText
+                                                    selectable
                                                     spans={item.values}
                                                     onLinkPress={
                                                         handleSheetLinkPress

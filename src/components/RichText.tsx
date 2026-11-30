@@ -10,6 +10,7 @@ type RichTextProps = {
     onLinkPress?: (title: string) => void;
     onRefPress?: (refId: string, label: string) => void;
     linkColor?: string;
+    selectable?: boolean;
 };
 
 // Opens a linked Wikipedia article inside the app.
@@ -112,7 +113,14 @@ RichTextReference.displayName = "RichTextReference";
 // Renders an array of inline runs as a single <Text>, keeping bold /
 // italic formatting and turning wiki, external, and reference links into tappable text.
 const RichText = memo(
-    ({ spans, style, onLinkPress, onRefPress, linkColor }: RichTextProps) => {
+    ({
+        spans,
+        style,
+        onLinkPress,
+        onRefPress,
+        linkColor,
+        selectable = false,
+    }: RichTextProps) => {
         const { colors } = useTheme();
         const resolvedLinkColor = linkColor ?? colors.link;
 
@@ -129,12 +137,16 @@ const RichText = memo(
                 !single.italic &&
                 !single.refId
             ) {
-                return <Text style={style}>{single.text}</Text>;
+                return (
+                    <Text selectable={selectable} style={style}>
+                        {single.text}
+                    </Text>
+                );
             }
         }
 
         return (
-            <Text style={style}>
+            <Text selectable={selectable} style={style}>
                 {spans.map((span, index) => {
                     if (span.refId) {
                         const prevSpan = index > 0 ? spans[index - 1] : null;

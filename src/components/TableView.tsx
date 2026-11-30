@@ -253,6 +253,7 @@ const TableCellContent = memo(
         if (!hasImages) {
             return (
                 <RichText
+                    selectable
                     spans={cell.spans}
                     onLinkPress={onLinkPress}
                     onRefPress={onRefPress}
@@ -313,6 +314,7 @@ const TableCellContent = memo(
                         />
                     ))}
                     <RichText
+                        selectable
                         spans={cell.spans}
                         onLinkPress={onLinkPress}
                         onRefPress={onRefPress}
@@ -339,6 +341,7 @@ const TableCellContent = memo(
 
         const renderedText = (
             <RichText
+                selectable
                 spans={cell.spans}
                 onLinkPress={onLinkPress}
                 onRefPress={onRefPress}
@@ -591,7 +594,9 @@ const TableView = ({
     return (
         <View style={styles.outerContainer}>
             {!!block.caption && (
-                <Text style={styles.caption}>{block.caption}</Text>
+                <Text selectable style={styles.caption}>
+                    {block.caption}
+                </Text>
             )}
 
             <ScrollView

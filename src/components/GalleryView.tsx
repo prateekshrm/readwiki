@@ -48,6 +48,7 @@ const GalleryCard = memo(
                 </Pressable>
                 {!!item.caption && (
                     <Text
+                        selectable
                         numberOfLines={3}
                         style={[
                             styles.itemCaption,
@@ -91,6 +92,7 @@ const GalleryView = ({ block, onImagePress }: GalleryViewProps) => {
 
             {!!block.caption && (
                 <Text
+                    selectable
                     style={[styles.sharedCaption, { fontSize: 13 * fontScale }]}
                 >
                     {block.caption}

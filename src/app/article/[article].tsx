@@ -221,6 +221,7 @@ const ArticleBlockItem = memo(
                 if (block.level !== 2) {
                     return (
                         <Text
+                            selectable
                             style={[
                                 fraunces,
                                 headingStyle,
@@ -274,6 +275,7 @@ const ArticleBlockItem = memo(
             case "paragraph":
                 return (
                     <RichText
+                        selectable
                         spans={block.spans}
                         onLinkPress={onLinkPress}
                         onRefPress={onRefPress}
@@ -291,6 +293,7 @@ const ArticleBlockItem = memo(
                 return (
                     <View style={styles.quote}>
                         <RichText
+                            selectable
                             spans={block.spans}
                             onLinkPress={onLinkPress}
                             onRefPress={onRefPress}
@@ -304,6 +307,7 @@ const ArticleBlockItem = memo(
                         />
                         {!!block.citation && (
                             <Text
+                                selectable
                                 style={[
                                     styles.quoteCitation,
                                     { fontSize: 13 * fontScale },
@@ -364,6 +368,7 @@ const ArticleBlockItem = memo(
                                     {block.ordered ? `${index + 1}.` : "•"}
                                 </Text>
                                 <RichText
+                                    selectable
                                     spans={item}
                                     onLinkPress={onLinkPress}
                                     onRefPress={onRefPress}
@@ -405,7 +410,9 @@ const ArticleBlockItem = memo(
                             </View>
                         </Pressable>
                         {!!block.caption && (
-                            <Text style={styles.caption}>{block.caption}</Text>
+                            <Text selectable style={styles.caption}>
+                                {block.caption}
+                            </Text>
                         )}
                     </View>
                 );
@@ -924,6 +931,7 @@ const Article = () => {
                                 })()}
 
                             <Text
+                                selectable
                                 style={[
                                     fraunces,
                                     styles.title,
@@ -934,7 +942,7 @@ const Article = () => {
                             </Text>
 
                             {!!meta.description && (
-                                <Text style={styles.description}>
+                                <Text selectable style={styles.description}>
                                     {meta.description}
                                 </Text>
                             )}

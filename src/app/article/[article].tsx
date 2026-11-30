@@ -46,10 +46,13 @@ import {
     Share,
     StyleSheet,
     Text,
+    useWindowDimensions,
     View,
 } from "react-native";
 import RemixIcon from "react-native-remix-icon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+const MAX_HERO_HEIGHT = 560;
 
 // Metadata used for the article header and for saving the article.
 type ArticleMeta = {
@@ -437,6 +440,7 @@ const Article = () => {
     const preferences = usePreferencesStore();
     const activeLang = lang || preferences.language || "en";
     const insets = useSafeAreaInsets();
+    const { width: screenWidth } = useWindowDimensions();
     const onScroll = useScreenScroll();
     const { colors } = useTheme();
     const styles = useMemo(() => createStyles(colors), [colors]);
@@ -857,28 +861,41 @@ const Article = () => {
                 ListHeaderComponent={
                     meta ? (
                         <View style={styles.header}>
-                            {!!meta.heroImage && (
-                                <Pressable
-                                    onPress={() => openImage(meta.heroImage!)}
-                                >
-                                    <Image
-                                        source={meta.heroImage}
-                                        style={[
-                                            styles.hero,
-                                            {
-                                                aspectRatio:
-                                                    meta.heroWidth &&
-                                                    meta.heroHeight
-                                                        ? meta.heroWidth /
-                                                          meta.heroHeight
-                                                        : 3 / 2,
-                                            },
-                                        ]}
-                                        contentFit="cover"
-                                        transition={200}
-                                    />
-                                </Pressable>
-                            )}
+                            {!!meta.heroImage &&
+                                (() => {
+                                    const heroAspectRatio =
+                                        meta.heroWidth && meta.heroHeight
+                                            ? meta.heroWidth / meta.heroHeight
+                                            : 3 / 2;
+                                    const heroExceedsMaxHeight =
+                                        screenWidth / heroAspectRatio >
+                                        MAX_HERO_HEIGHT;
+
+                                    return (
+                                        <Pressable
+                                            onPress={() =>
+                                                openImage(meta.heroImage!)
+                                            }
+                                        >
+                                            <Image
+                                                source={meta.heroImage}
+                                                style={[
+                                                    styles.hero,
+                                                    heroExceedsMaxHeight
+                                                        ? {
+                                                              height: MAX_HERO_HEIGHT,
+                                                          }
+                                                        : {
+                                                              aspectRatio:
+                                                                  heroAspectRatio,
+                                                          },
+                                                ]}
+                                                contentFit="cover"
+                                                transition={200}
+                                            />
+                                        </Pressable>
+                                    );
+                                })()}
 
                             <Text
                                 style={[

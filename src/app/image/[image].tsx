@@ -1,8 +1,10 @@
 import { useSolidHeader } from "@/components/HeaderScroll";
 import Loader from "@/components/Loader";
 import useTheme from "@/hooks/useTheme";
+import { getPreferences } from "@/stores/preferences.store";
 import { toast } from "@/stores/toast.store";
 import { Image as ExpoImage } from "expo-image";
+import { LinearGradient } from "expo-linear-gradient";
 import * as Linking from "expo-linking";
 import { useLocalSearchParams, useNavigation } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -24,18 +26,56 @@ import Animated, {
 import RemixIcon from "react-native-remix-icon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+const getWikipediaImagePageUrl = (imageUrl: string): string => {
+    try {
+        const parsed = new URL(imageUrl);
+        if (!parsed.hostname.endsWith("wikimedia.org")) {
+            return imageUrl;
+        }
+
+        const segments = parsed.pathname.split("/").filter(Boolean);
+        // Expected: /wikipedia/<project>/thumb/<h1>/<h2>/<fileName>/<thumbName>
+        // or /wikipedia/<project>/<h1>/<h2>/<fileName>
+        const wikiIndex = segments.indexOf("wikipedia");
+        if (wikiIndex === -1 || segments.length <= wikiIndex + 2) {
+            return imageUrl;
+        }
+
+        const project = segments[wikiIndex + 1];
+        const thumbIndex = segments.indexOf("thumb", wikiIndex + 2);
+        const rawFileName =
+            thumbIndex !== -1 && segments.length > thumbIndex + 3
+                ? segments[thumbIndex + 3]
+                : segments[segments.length - 1];
+
+        if (!rawFileName) {
+            return imageUrl;
+        }
+
+        const lang =
+            project && project !== "commons"
+                ? project
+                : getPreferences().language || "en";
+        const fileName = encodeURIComponent(decodeURIComponent(rawFileName));
+
+        return `https://${lang}.wikipedia.org/wiki/File:${fileName}`;
+    } catch {
+        return imageUrl;
+    }
+};
+
 const HeaderRight = ({ image }: { image?: string }) => {
     const { colors } = useTheme();
 
     const openInBrowser = async () => {
         if (!image) return;
         try {
-            await Linking.openURL(image);
+            await Linking.openURL(getWikipediaImagePageUrl(image));
         } catch (err) {
             console.log("Failed to open image in browser:", err);
             toast.error(
                 "Couldn't Open Image",
-                "Unable to open the image in your browser.",
+                "Unable to open the image page on Wikipedia.",
             );
         }
     };
@@ -238,58 +278,85 @@ const ImageScreen = () => {
             </View>
 
             <View
+                pointerEvents="box-none"
                 style={[
-                    styles.controlsContainer,
+                    styles.controlsWrapper,
                     {
-                        backgroundColor: colors.backgroundMuted,
-                        bottom: Math.max(insets.bottom + 16, 24),
+                        paddingBottom: Math.max(insets.bottom + 16, 24),
                     },
                 ]}
             >
-                <Pressable
-                    style={({ pressed }) => [
-                        styles.controlButton,
-                        pressed && styles.controlButtonPressed,
+                <View
+                    pointerEvents="none"
+                    style={[
+                        styles.bottomInsetBackdrop,
+                        { height: insets.bottom },
                     ]}
-                    onPress={handleZoomOut}
+                />
+                <LinearGradient
+                    pointerEvents="none"
+                    colors={["transparent", "rgba(0, 0, 0, 0.5)"]}
+                    style={[
+                        styles.bottomGradient,
+                        {
+                            height: "100%",
+                            bottom: insets.bottom,
+                        },
+                    ]}
+                />
+                <View
+                    style={[
+                        styles.controlsContainer,
+                        {
+                            backgroundColor: colors.backgroundMuted,
+                        },
+                    ]}
                 >
-                    <RemixIcon
-                        name="zoom-out-line"
-                        size={22}
-                        color={colors.text}
-                        fallback={null}
-                    />
-                </Pressable>
+                    <Pressable
+                        style={({ pressed }) => [
+                            styles.controlButton,
+                            pressed && styles.controlButtonPressed,
+                        ]}
+                        onPress={handleZoomOut}
+                    >
+                        <RemixIcon
+                            name="zoom-out-line"
+                            size={22}
+                            color={colors.text}
+                            fallback={null}
+                        />
+                    </Pressable>
 
-                <Pressable
-                    style={({ pressed }) => [
-                        styles.controlButton,
-                        pressed && styles.controlButtonPressed,
-                    ]}
-                    onPress={handleResetZoom}
-                >
-                    <RemixIcon
-                        name="restart-line"
-                        size={20}
-                        color={colors.text}
-                        fallback={null}
-                    />
-                </Pressable>
+                    <Pressable
+                        style={({ pressed }) => [
+                            styles.controlButton,
+                            pressed && styles.controlButtonPressed,
+                        ]}
+                        onPress={handleResetZoom}
+                    >
+                        <RemixIcon
+                            name="restart-line"
+                            size={20}
+                            color={colors.text}
+                            fallback={null}
+                        />
+                    </Pressable>
 
-                <Pressable
-                    style={({ pressed }) => [
-                        styles.controlButton,
-                        pressed && styles.controlButtonPressed,
-                    ]}
-                    onPress={handleZoomIn}
-                >
-                    <RemixIcon
-                        name="zoom-in-line"
-                        size={22}
-                        color={colors.text}
-                        fallback={null}
-                    />
-                </Pressable>
+                    <Pressable
+                        style={({ pressed }) => [
+                            styles.controlButton,
+                            pressed && styles.controlButtonPressed,
+                        ]}
+                        onPress={handleZoomIn}
+                    >
+                        <RemixIcon
+                            name="zoom-in-line"
+                            size={22}
+                            color={colors.text}
+                            fallback={null}
+                        />
+                    </Pressable>
+                </View>
             </View>
         </GestureHandlerRootView>
     );
@@ -349,16 +416,37 @@ const styles = StyleSheet.create({
         transform: [{ scale: 0.98 }],
     },
 
-    controlsContainer: {
+    controlsWrapper: {
         position: "absolute",
-        alignSelf: "center",
+        bottom: 0,
+        left: 0,
+        right: 0,
+        alignItems: "center",
+        paddingTop: 32,
+        zIndex: 10,
+    },
+
+    bottomInsetBackdrop: {
+        position: "absolute",
+        bottom: 0,
+        left: 0,
+        right: 0,
+        backgroundColor: "black",
+    },
+
+    bottomGradient: {
+        position: "absolute",
+        left: 0,
+        right: 0,
+    },
+
+    controlsContainer: {
         flexDirection: "row",
         alignItems: "center",
         borderRadius: 999,
         paddingHorizontal: 12,
         paddingVertical: 6,
         gap: 20,
-        zIndex: 10,
     },
 
     controlButton: {

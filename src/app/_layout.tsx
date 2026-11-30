@@ -104,18 +104,21 @@ export default function RootLayout() {
                     screenOptions={{
                         headerTransparent: true,
                         contentStyle: { backgroundColor: colors.background },
-                        header: ({ options, navigation }) => (
-                            <Header
-                                title={options.title ?? ""}
-                                canGoBack={navigation.canGoBack()}
-                                rightComponent={
-                                    options.headerRight?.({
-                                        tintColor: "#fff",
-                                        canGoBack: navigation.canGoBack(),
-                                    }) ?? null
-                                }
-                            />
-                        ),
+                        header: ({ options, back }) => {
+                            const canGoBack = Boolean(back);
+                            return (
+                                <Header
+                                    title={options.title ?? ""}
+                                    canGoBack={canGoBack}
+                                    rightComponent={
+                                        options.headerRight?.({
+                                            tintColor: "#fff",
+                                            canGoBack,
+                                        }) ?? null
+                                    }
+                                />
+                            );
+                        },
                         animation: "simple_push",
                     }}
                 >

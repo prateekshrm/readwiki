@@ -1,10 +1,8 @@
 import { ThemeColors } from "@/constants/Colors";
 import { fraunces } from "@/constants/Typography";
+import languagesData from "@/data/languages.json";
 import { useTheme } from "@/hooks/useTheme";
-import {
-    getWikipediaLanguages,
-    type WikipediaLanguage,
-} from "@/services/wikipedia";
+import { type WikipediaLanguage } from "@/services/wikipedia";
 import { setPreference, usePreferencesStore } from "@/stores/preferences.store";
 import { LegendList } from "@legendapp/list/react-native";
 import { ModalBottomSheet } from "@swmansion/react-native-bottom-sheet";
@@ -21,13 +19,10 @@ import {
 } from "react-native";
 import RemixIcon from "react-native-remix-icon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Loader from "./Loader";
 
-type LanguageSwitcherProps = {
-    onLanguagesLoaded?: (languages: WikipediaLanguage[]) => void;
-};
+const languages = languagesData as WikipediaLanguage[];
 
-export function LanguageSwitcher({ onLanguagesLoaded }: LanguageSwitcherProps) {
+export function LanguageSwitcher() {
     const { colors } = useTheme();
     const styles = useMemo(() => createStyles(colors), [colors]);
     const insets = useSafeAreaInsets();
@@ -40,9 +35,6 @@ export function LanguageSwitcher({ onLanguagesLoaded }: LanguageSwitcherProps) {
     );
 
     const [isOpen, setIsOpen] = useState(false);
-    const [languages, setLanguages] = useState<WikipediaLanguage[]>([]);
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState<string | null>(null);
     const [searchQuery, setSearchQuery] = useState("");
     const [keyboardHeight, setKeyboardHeight] = useState(0);
 
@@ -65,26 +57,9 @@ export function LanguageSwitcher({ onLanguagesLoaded }: LanguageSwitcherProps) {
         };
     }, []);
 
-    const loadLanguages = useCallback(async () => {
-        setLoading(true);
-        setError(null);
-        try {
-            const list = await getWikipediaLanguages();
-            setLanguages(list);
-            onLanguagesLoaded?.(list);
-        } catch {
-            setError("Unable to load Wikipedia languages.");
-        } finally {
-            setLoading(false);
-        }
-    }, [onLanguagesLoaded]);
-
     const handleOpen = useCallback(() => {
         setIsOpen(true);
-        if (languages.length === 0 && !loading) {
-            void loadLanguages();
-        }
-    }, [languages.length, loading, loadLanguages]);
+    }, []);
 
     const handleClose = useCallback(() => {
         Keyboard.dismiss();
@@ -116,23 +91,23 @@ export function LanguageSwitcher({ onLanguagesLoaded }: LanguageSwitcherProps) {
         return languages.filter(
             (lang) =>
                 lang.name.toLowerCase().includes(query) ||
-                lang.localname.toLowerCase().includes(query) ||
+                lang.nativeName.toLowerCase().includes(query) ||
                 lang.code.toLowerCase().includes(query),
         );
-    }, [languages, searchQuery]);
+    }, [searchQuery]);
 
     const systemLangInfo = useMemo(
         () => languages.find((lang) => lang.code === systemLanguage) ?? null,
-        [languages, systemLanguage],
+        [systemLanguage],
     );
 
     const systemSubtitle = useMemo(() => {
         if (!systemLangInfo) {
             return systemLanguage.toUpperCase();
         }
-        return systemLangInfo.name === systemLangInfo.localname
+        return systemLangInfo.name === systemLangInfo.nativeName
             ? systemLangInfo.name
-            : `${systemLangInfo.name} (${systemLangInfo.localname})`;
+            : `${systemLangInfo.name} (${systemLangInfo.nativeName})`;
     }, [systemLangInfo, systemLanguage]);
 
     const selectedLanguage = useMemo(
@@ -141,7 +116,7 @@ export function LanguageSwitcher({ onLanguagesLoaded }: LanguageSwitcherProps) {
                 ? null
                 : (languages.find((lang) => lang.code === currentLanguage) ??
                   null),
-        [languages, currentLanguage],
+        [currentLanguage],
     );
 
     const listMaxHeight = Math.max(
@@ -205,7 +180,7 @@ export function LanguageSwitcher({ onLanguagesLoaded }: LanguageSwitcherProps) {
         ({ item }: { item: WikipediaLanguage }) =>
             renderOptionRow({
                 name: item.name,
-                subtitle: item.localname,
+                subtitle: item.nativeName,
                 code: item.code,
                 isSelected: item.code === currentLanguage,
                 onPress: () => handleSelectLanguage(item.code),
@@ -318,70 +293,45 @@ export function LanguageSwitcher({ onLanguagesLoaded }: LanguageSwitcherProps) {
                         )}
                     </View>
 
-                    {loading ? (
-                        <View style={styles.stateContainer}>
-                            <Loader />
-                        </View>
-                    ) : error ? (
-                        <View style={styles.stateContainer}>
-                            <Text style={styles.stateText}>{error}</Text>
-                            <Pressable
-                                style={({ pressed }) => [
-                                    styles.retryButton,
-                                    pressed && styles.switcherPressed,
-                                ]}
-                                onPress={loadLanguages}
-                            >
-                                <Text style={styles.retryButtonText}>
-                                    Retry
-                                </Text>
-                            </Pressable>
-                        </View>
-                    ) : (
-                        <LegendList
-                            data={filteredLanguages}
-                            extraData={[
-                                colors,
-                                currentLanguage,
-                                systemLanguage,
-                            ]}
-                            keyExtractor={(item) => item.code}
-                            renderItem={renderLanguageItem}
-                            estimatedItemSize={64}
-                            recycleItems
-                            style={{ maxHeight: listMaxHeight }}
-                            contentContainerStyle={styles.listContent}
-                            showsVerticalScrollIndicator={false}
-                            keyboardShouldPersistTaps="handled"
-                            ListHeaderComponent={
-                                !searchQuery.trim() ? (
-                                    <View style={styles.selectedHeader}>
-                                        {renderOptionRow({
-                                            name: "Auto (System Default)",
-                                            subtitle: systemSubtitle,
-                                            code: systemLanguage,
-                                            isSelected:
-                                                currentLanguage === "system",
-                                            onPress: () =>
-                                                handleSelectLanguage("system"),
+                    <LegendList
+                        data={filteredLanguages}
+                        extraData={[colors, currentLanguage, systemLanguage]}
+                        keyExtractor={(item) => item.code}
+                        renderItem={renderLanguageItem}
+                        estimatedItemSize={64}
+                        recycleItems
+                        style={{ maxHeight: listMaxHeight }}
+                        contentContainerStyle={styles.listContent}
+                        showsVerticalScrollIndicator={false}
+                        keyboardShouldPersistTaps="handled"
+                        ListHeaderComponent={
+                            !searchQuery.trim() ? (
+                                <View style={styles.selectedHeader}>
+                                    {renderOptionRow({
+                                        name: "Auto (System Default)",
+                                        subtitle: systemSubtitle,
+                                        code: systemLanguage,
+                                        isSelected:
+                                            currentLanguage === "system",
+                                        onPress: () =>
+                                            handleSelectLanguage("system"),
+                                    })}
+                                    {selectedLanguage &&
+                                        renderLanguageItem({
+                                            item: selectedLanguage,
                                         })}
-                                        {selectedLanguage &&
-                                            renderLanguageItem({
-                                                item: selectedLanguage,
-                                            })}
-                                        <View style={styles.selectedDivider} />
-                                    </View>
-                                ) : undefined
-                            }
-                            ListEmptyComponent={
-                                <View style={styles.stateContainer}>
-                                    <Text style={styles.stateText}>
-                                        No matching languages found.
-                                    </Text>
+                                    <View style={styles.selectedDivider} />
                                 </View>
-                            }
-                        />
-                    )}
+                            ) : undefined
+                        }
+                        ListEmptyComponent={
+                            <View style={styles.stateContainer}>
+                                <Text style={styles.stateText}>
+                                    No matching languages found.
+                                </Text>
+                            </View>
+                        }
+                    />
                 </View>
             </ModalBottomSheet>
         </>
@@ -534,16 +484,5 @@ const createStyles = (colors: ThemeColors) =>
             fontFamily: "DMSans-Regular",
             color: colors.textSecondary,
             textAlign: "center",
-        },
-        retryButton: {
-            paddingHorizontal: 16,
-            paddingVertical: 8,
-            borderRadius: 999,
-            backgroundColor: colors.backgroundMuted,
-        },
-        retryButtonText: {
-            fontSize: 14,
-            fontFamily: "DMSans-SemiBold",
-            color: colors.text,
         },
     });

@@ -4,6 +4,7 @@ import { TextSizeSwitcher } from "@/components/TextSizeSwitcher";
 import { ThemeSwitcher } from "@/components/ThemeSwitcher";
 import { ThemeColors } from "@/constants/Colors";
 import { fraunces } from "@/constants/Typography";
+import languagesData from "@/data/languages.json";
 import { useTheme } from "@/hooks/useTheme";
 import {
     getNotificationPermissionStatus,
@@ -123,17 +124,19 @@ export const LanguageSettingItem = ({
         (state) => state.resolvedLanguage,
     );
     const styles = useMemo(() => createStyles(colors), [colors]);
-    const [languages, setLanguages] = useState<WikipediaLanguage[]>([]);
 
     const currentLang = useMemo(
-        () => languages.find((item) => item.code === resolvedLanguage),
-        [languages, resolvedLanguage],
+        () =>
+            (languagesData as WikipediaLanguage[]).find(
+                (item) => item.code === resolvedLanguage,
+            ),
+        [resolvedLanguage],
     );
 
     const description = currentLang
-        ? currentLang.name === currentLang.localname
+        ? currentLang.name === currentLang.nativeName
             ? currentLang.name
-            : `${currentLang.name} (${currentLang.localname})`
+            : `${currentLang.name} (${currentLang.nativeName})`
         : resolvedLanguage.toUpperCase();
 
     return (
@@ -156,7 +159,7 @@ export const LanguageSettingItem = ({
                 </View>
             </View>
 
-            <LanguageSwitcher onLanguagesLoaded={setLanguages} />
+            <LanguageSwitcher />
         </View>
     );
 };

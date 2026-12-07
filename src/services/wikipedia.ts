@@ -11,60 +11,16 @@ export type { ArticleData, ArticleLanguage };
 export type WikipediaLanguage = {
     code: string;
     name: string;
-    localname: string;
+    nativeName: string;
 };
 
 const BASE_URL = "https://api.wikimedia.org";
-const SITEMATRIX_URL =
-    "https://commons.wikimedia.org/w/api.php?action=sitematrix&smtype=language&format=json";
 const WIKI_HEADERS = {
     "User-Agent": "ReadWiki/2.0.0",
     "Api-User-Agent": "ReadWiki/2.0.0",
 };
 
 const getLanguage = () => getPreferences().resolvedLanguage || "en";
-
-let cachedLanguages: WikipediaLanguage[] | null = null;
-
-export const getWikipediaLanguages = async (): Promise<WikipediaLanguage[]> => {
-    if (cachedLanguages) {
-        return cachedLanguages;
-    }
-
-    const response = await fetch(SITEMATRIX_URL, { headers: WIKI_HEADERS });
-
-    if (!response.ok) {
-        throw new Error("Failed to fetch Wikipedia languages");
-    }
-
-    const data = await response.json();
-    const sitematrix = data?.sitematrix ?? {};
-    const languages: WikipediaLanguage[] = [];
-
-    for (const [key, entry] of Object.entries<any>(sitematrix)) {
-        if (key === "count" || !entry || typeof entry !== "object") continue;
-
-        const hasOpenWikipedia =
-            Array.isArray(entry.site) &&
-            entry.site.some(
-                (site: any) =>
-                    site?.code === "wiki" && site?.closed === undefined,
-            );
-
-        if (!hasOpenWikipedia || !entry.code) continue;
-
-        languages.push({
-            code: String(entry.code),
-            name: String(entry.name || entry.localname || entry.code),
-            localname: String(entry.localname || entry.name || entry.code),
-        });
-    }
-
-    languages.sort((a, b) => a.localname.localeCompare(b.localname));
-    cachedLanguages = languages;
-
-    return languages;
-};
 
 export const getFeaturedData = async () => {
     try {

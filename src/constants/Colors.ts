@@ -56,7 +56,7 @@ const dark = {
     // Backgrounds
     background: "#161614", // warm deep charcoal
     backgroundSecondary: "#1F1F1C",
-    backgroundMuted: "#2A2A26", // chips, icon backgrounds, fallback boxes
+    backgroundMuted: "#383831", // chips, icon backgrounds, fallback boxes
     surface: "#21211E", // warm dark card surface
     surfaceMuted: "#2C2C27", // muted dark surface
 

@@ -106,7 +106,7 @@ const History = () => {
                 ]}
                 onScroll={onScroll}
                 scrollEventThrottle={16}
-                keyExtractor={(item) => item.title}
+                keyExtractor={(item) => `${item.language ?? ""}:${item.title}`}
                 showsVerticalScrollIndicator={false}
                 renderItem={({ item }) => (
                     <ArticleCard
@@ -116,10 +116,17 @@ const History = () => {
                         onPress={() =>
                             router.navigate({
                                 pathname: "/article/[article]",
-                                params: { article: item.title },
+                                params: item.language
+                                    ? {
+                                          article: item.title,
+                                          lang: item.language,
+                                      }
+                                    : { article: item.title },
                             })
                         }
-                        onRemove={() => removeFromHistory(item.title)}
+                        onRemove={() =>
+                            removeFromHistory(item.title, item.language)
+                        }
                         removeIcon="delete-bin-line"
                     />
                 )}

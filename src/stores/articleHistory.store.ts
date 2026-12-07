@@ -8,20 +8,33 @@ export type HistoryArticle = {
     title: string;
     thumbnail?: string;
     readAt: number;
+    language?: string;
 };
 
 export interface ArticleHistoryState {
     articles: HistoryArticle[];
     addToHistory: (article: HistoryArticle) => void;
-    removeFromHistory: (title: string) => void;
+    removeFromHistory: (title: string, language?: string) => void;
     clearHistory: () => void;
 }
 
 const loadInitialHistory = (): HistoryArticle[] => {
     try {
-        return db.getAllSync<HistoryArticle>(
-            "SELECT title, thumbnail, read_at as readAt FROM article_history ORDER BY read_at DESC",
+        const rows = db.getAllSync<{
+            title: string;
+            thumbnail: string | null;
+            readAt: number;
+            language: string;
+        }>(
+            "SELECT title, thumbnail, read_at as readAt, language FROM article_history ORDER BY read_at DESC",
         );
+
+        return rows.map((row) => ({
+            title: row.title,
+            thumbnail: row.thumbnail ?? undefined,
+            readAt: row.readAt,
+            language: row.language || undefined,
+        }));
     } catch (error) {
         console.warn("Failed to load article history from database:", error);
         return [];
@@ -37,10 +50,17 @@ export const useArticleHistoryStore = create<ArticleHistoryState>((set) => ({
      * Otherwise it is prepended.
      */
     addToHistory: (article: HistoryArticle) => {
+        const lang = article.language ?? "";
+
         try {
             db.runSync(
-                "INSERT OR REPLACE INTO article_history (title, thumbnail, read_at) VALUES (?, ?, ?)",
-                [article.title, article.thumbnail ?? null, article.readAt],
+                "INSERT OR REPLACE INTO article_history (title, thumbnail, read_at, language) VALUES (?, ?, ?, ?)",
+                [
+                    article.title,
+                    article.thumbnail ?? null,
+                    article.readAt,
+                    lang,
+                ],
             );
         } catch (error) {
             console.warn(
@@ -49,17 +69,33 @@ export const useArticleHistoryStore = create<ArticleHistoryState>((set) => ({
             );
         }
 
+        const normalizedArticle: HistoryArticle = {
+            ...article,
+            language: lang || undefined,
+        };
+
         set((state) => ({
             articles: [
-                article,
-                ...state.articles.filter((a) => a.title !== article.title),
+                normalizedArticle,
+                ...state.articles.filter(
+                    (a) =>
+                        !(
+                            a.title === article.title &&
+                            (a.language ?? "") === lang
+                        ),
+                ),
             ],
         }));
     },
 
-    removeFromHistory: (title: string) => {
+    removeFromHistory: (title: string, language?: string) => {
+        const lang = language ?? "";
+
         try {
-            db.runSync("DELETE FROM article_history WHERE title = ?", [title]);
+            db.runSync(
+                "DELETE FROM article_history WHERE title = ? AND language = ?",
+                [title, lang],
+            );
         } catch (error) {
             console.warn(
                 "Failed to remove article from history in database:",
@@ -69,7 +105,11 @@ export const useArticleHistoryStore = create<ArticleHistoryState>((set) => ({
 
         set((state) => ({
             articles: state.articles.filter(
-                (article) => article.title !== title,
+                (article) =>
+                    !(
+                        article.title === title &&
+                        (article.language ?? "") === lang
+                    ),
             ),
         }));
     },
@@ -94,8 +134,8 @@ export const useHistory = () =>
 export const addToHistory = (article: HistoryArticle) =>
     useArticleHistoryStore.getState().addToHistory(article);
 
-export const removeFromHistory = (title: string) =>
-    useArticleHistoryStore.getState().removeFromHistory(title);
+export const removeFromHistory = (title: string, language?: string) =>
+    useArticleHistoryStore.getState().removeFromHistory(title, language);
 
 export const clearHistory = () =>
     useArticleHistoryStore.getState().clearHistory();

@@ -100,18 +100,26 @@ const Library = () => {
                         <View style={styles.sectionContent}>
                             {latestHistory.map((item) => (
                                 <ArticleCard
-                                    key={item.title}
+                                    key={`${item.language ?? ""}:${item.title}`}
                                     title={item.title}
                                     subtitle={formatTimeAgo(item.readAt)}
                                     image={item.thumbnail}
                                     onPress={() =>
                                         router.navigate({
                                             pathname: "/article/[article]",
-                                            params: { article: item.title },
+                                            params: item.language
+                                                ? {
+                                                      article: item.title,
+                                                      lang: item.language,
+                                                  }
+                                                : { article: item.title },
                                         })
                                     }
                                     onRemove={() =>
-                                        removeFromHistory(item.title)
+                                        removeFromHistory(
+                                            item.title,
+                                            item.language,
+                                        )
                                     }
                                     removeIcon="delete-bin-line"
                                 />

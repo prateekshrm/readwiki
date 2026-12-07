@@ -110,14 +110,16 @@ const openOnWikipedia = async (item: ArticleMeta, lang?: string) => {
 // Header buttons that save / unsave the current article and open the actions sheet.
 const HeaderRight = ({
     meta,
+    lang,
     onMorePress,
     disabled,
 }: {
     meta: ArticleMeta;
+    lang: string;
     onMorePress: () => void;
     disabled: boolean;
 }) => {
-    const saved = useIsSaved(meta.title);
+    const saved = useIsSaved(meta.title, lang);
     const { colors } = useTheme();
 
     return (
@@ -136,6 +138,7 @@ const HeaderRight = ({
                         title: meta.title,
                         thumbnail: meta.thumbnail,
                         savedAt: Date.now(),
+                        language: lang,
                     })
                 }
                 disabled={disabled}
@@ -710,13 +713,20 @@ const Article = () => {
                 headerRight: () => (
                     <HeaderRight
                         meta={activeMeta}
+                        lang={activeLang}
                         onMorePress={handleOpenMenu}
                         disabled={headerRightDisabled}
                     />
                 ),
             });
         }
-    }, [navigation, activeMeta, handleOpenMenu, headerRightDisabled]);
+    }, [
+        navigation,
+        activeMeta,
+        activeLang,
+        handleOpenMenu,
+        headerRightDisabled,
+    ]);
 
     const loadArticle = useCallback(
         async (forceRefresh = false) => {
@@ -746,6 +756,7 @@ const Article = () => {
                         title: articleMeta.title,
                         thumbnail: articleMeta.thumbnail,
                         readAt: Date.now(),
+                        language: activeLang,
                     });
 
                     let parsed = data.blocks;

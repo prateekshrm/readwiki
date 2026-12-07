@@ -8,22 +8,35 @@ export type SavedArticle = {
     title: string;
     thumbnail?: string;
     savedAt: number;
+    language?: string;
 };
 
 export interface SavedArticlesState {
     articles: SavedArticle[];
-    isArticleSaved: (title: string) => boolean;
+    isArticleSaved: (title: string, language?: string) => boolean;
     saveArticle: (article: SavedArticle) => void;
-    removeArticle: (title: string) => void;
+    removeArticle: (title: string, language?: string) => void;
     toggleSavedArticle: (article: SavedArticle) => void;
     clearSavedArticles: () => void;
 }
 
 const loadInitialSavedArticles = (): SavedArticle[] => {
     try {
-        return db.getAllSync<SavedArticle>(
-            "SELECT title, thumbnail, saved_at as savedAt FROM saved_articles ORDER BY saved_at DESC",
+        const rows = db.getAllSync<{
+            title: string;
+            thumbnail: string | null;
+            savedAt: number;
+            language: string;
+        }>(
+            "SELECT title, thumbnail, saved_at as savedAt, language FROM saved_articles ORDER BY saved_at DESC",
         );
+
+        return rows.map((row) => ({
+            title: row.title,
+            thumbnail: row.thumbnail ?? undefined,
+            savedAt: row.savedAt,
+            language: row.language || undefined,
+        }));
     } catch (error) {
         console.warn("Failed to load saved articles from database:", error);
         return [];
@@ -33,47 +46,72 @@ const loadInitialSavedArticles = (): SavedArticle[] => {
 export const useSavedArticlesStore = create<SavedArticlesState>((set, get) => ({
     articles: loadInitialSavedArticles(),
 
-    isArticleSaved: (title: string) => {
-        return get().articles.some((article) => article.title === title);
+    isArticleSaved: (title: string, language?: string) => {
+        const lang = language ?? "";
+        return get().articles.some(
+            (article) =>
+                article.title === title && (article.language ?? "") === lang,
+        );
     },
 
     saveArticle: (article: SavedArticle) => {
-        if (get().isArticleSaved(article.title)) {
+        if (get().isArticleSaved(article.title, article.language)) {
             return;
         }
 
+        const lang = article.language ?? "";
+
         try {
             db.runSync(
-                "INSERT OR REPLACE INTO saved_articles (title, thumbnail, saved_at) VALUES (?, ?, ?)",
-                [article.title, article.thumbnail ?? null, article.savedAt],
+                "INSERT OR REPLACE INTO saved_articles (title, thumbnail, saved_at, language) VALUES (?, ?, ?, ?)",
+                [
+                    article.title,
+                    article.thumbnail ?? null,
+                    article.savedAt,
+                    lang,
+                ],
             );
         } catch (error) {
             console.warn("Failed to save article to database:", error);
         }
 
+        const normalizedArticle: SavedArticle = {
+            ...article,
+            language: lang || undefined,
+        };
+
         // Newest saved articles go to the top of the list.
         set((state) => ({
-            articles: [article, ...state.articles],
+            articles: [normalizedArticle, ...state.articles],
         }));
     },
 
-    removeArticle: (title: string) => {
+    removeArticle: (title: string, language?: string) => {
+        const lang = language ?? "";
+
         try {
-            db.runSync("DELETE FROM saved_articles WHERE title = ?", [title]);
+            db.runSync(
+                "DELETE FROM saved_articles WHERE title = ? AND language = ?",
+                [title, lang],
+            );
         } catch (error) {
             console.warn("Failed to remove article from database:", error);
         }
 
         set((state) => ({
             articles: state.articles.filter(
-                (article) => article.title !== title,
+                (article) =>
+                    !(
+                        article.title === title &&
+                        (article.language ?? "") === lang
+                    ),
             ),
         }));
     },
 
     toggleSavedArticle: (article: SavedArticle) => {
-        if (get().isArticleSaved(article.title)) {
-            get().removeArticle(article.title);
+        if (get().isArticleSaved(article.title, article.language)) {
+            get().removeArticle(article.title, article.language);
             toast.show("Removed from Saved", article.title, "bookmark-line");
         } else {
             get().saveArticle(article);
@@ -98,20 +136,25 @@ export const useSavedArticles = () =>
     useSavedArticlesStore((state) => state.articles);
 
 // Returns whether a single article is saved and re-renders on change.
-export const useIsSaved = (title: string) =>
-    useSavedArticlesStore((state) =>
-        state.articles.some((article) => article.title === title),
+export const useIsSaved = (title: string, language?: string) => {
+    const lang = language ?? "";
+    return useSavedArticlesStore((state) =>
+        state.articles.some(
+            (article) =>
+                article.title === title && (article.language ?? "") === lang,
+        ),
     );
+};
 
 // Standalone actions and helper functions
-export const isArticleSaved = (title: string) =>
-    useSavedArticlesStore.getState().isArticleSaved(title);
+export const isArticleSaved = (title: string, language?: string) =>
+    useSavedArticlesStore.getState().isArticleSaved(title, language);
 
 export const saveArticle = (article: SavedArticle) =>
     useSavedArticlesStore.getState().saveArticle(article);
 
-export const removeArticle = (title: string) =>
-    useSavedArticlesStore.getState().removeArticle(title);
+export const removeArticle = (title: string, language?: string) =>
+    useSavedArticlesStore.getState().removeArticle(title, language);
 
 export const toggleSavedArticle = (article: SavedArticle) =>
     useSavedArticlesStore.getState().toggleSavedArticle(article);

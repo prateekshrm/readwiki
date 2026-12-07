@@ -6,7 +6,10 @@ import { fraunces } from "@/constants/Typography";
 import useNetworkStatus from "@/hooks/useNetworkStatus";
 import { getRandomArticles } from "@/services/wikipedia";
 import { useLayoutStore } from "@/stores/layout.store";
-import { getPreferences } from "@/stores/preferences.store";
+import {
+    getPreferences,
+    usePreferencesStore,
+} from "@/stores/preferences.store";
 import { toggleSavedArticle, useIsSaved } from "@/stores/savedArticles.store";
 import { toast } from "@/stores/toast.store";
 import { MaskedView } from "@expo/ui/community/masked-view";
@@ -89,7 +92,8 @@ const CircleButton = ({
 // Save button lives in its own component so it can subscribe to the saved store
 // and flip its icon the moment the article is bookmarked.
 const SaveButton = ({ item }: { item: any }) => {
-    const saved = useIsSaved(item.title);
+    const language = usePreferencesStore((state) => state.language) || "en";
+    const saved = useIsSaved(item.title, language);
 
     return (
         <CircleButton
@@ -99,6 +103,7 @@ const SaveButton = ({ item }: { item: any }) => {
                     title: item.title,
                     thumbnail: item.thumbnail?.source,
                     savedAt: Date.now(),
+                    language,
                 })
             }
         />

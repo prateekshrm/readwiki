@@ -28,7 +28,7 @@ const Onboarding = () => {
             <StatusBar style="light" />
 
             <Image
-                source={require("@/assets/onboarding.png")}
+                source={require("@/assets/onboarding.jpg")}
                 style={styles.background}
                 resizeMode="cover"
             />

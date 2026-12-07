@@ -21,6 +21,7 @@ import * as QuickActions from "expo-quick-actions";
 import { RouterAction, useQuickActionRouting } from "expo-quick-actions/router";
 import { router, Stack, useRootNavigationState } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
+import * as SystemUI from "expo-system-ui";
 import { useEffect } from "react";
 import { AppState } from "react-native";
 
@@ -35,6 +36,10 @@ export default function RootLayout() {
     const locales = useLocales();
     const rootNavigationState = useRootNavigationState();
     const isNavigationReady = Boolean(rootNavigationState?.key);
+
+    useEffect(() => {
+        void SystemUI.setBackgroundColorAsync(colors.background);
+    }, [colors.background]);
 
     useEffect(() => {
         void loadPreferences();

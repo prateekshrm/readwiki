@@ -119,18 +119,22 @@ export const LanguageSettingItem = ({
     style?: StyleProp<ViewStyle>;
 }) => {
     const { colors } = useTheme();
-    const language = usePreferencesStore((state) => state.language);
+    const resolvedLanguage = usePreferencesStore(
+        (state) => state.resolvedLanguage,
+    );
     const styles = useMemo(() => createStyles(colors), [colors]);
     const [languages, setLanguages] = useState<WikipediaLanguage[]>([]);
 
     const currentLang = useMemo(
-        () => languages.find((item) => item.code === language),
-        [languages, language],
+        () => languages.find((item) => item.code === resolvedLanguage),
+        [languages, resolvedLanguage],
     );
 
     const description = currentLang
-        ? `${currentLang.name} (${currentLang.localname})`
-        : language.toUpperCase();
+        ? currentLang.name === currentLang.localname
+            ? currentLang.name
+            : `${currentLang.name} (${currentLang.localname})`
+        : resolvedLanguage.toUpperCase();
 
     return (
         <View style={[styles.setting, style]}>

@@ -55,7 +55,7 @@ const getWikipediaImagePageUrl = (imageUrl: string): string => {
         const lang =
             project && project !== "commons"
                 ? project
-                : getPreferences().language || "en";
+                : getPreferences().resolvedLanguage || "en";
         const fileName = encodeURIComponent(decodeURIComponent(rawFileName));
 
         return `https://${lang}.wikipedia.org/wiki/File:${fileName}`;

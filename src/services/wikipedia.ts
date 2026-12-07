@@ -22,7 +22,7 @@ const WIKI_HEADERS = {
     "Api-User-Agent": "ReadWiki/2.0.0",
 };
 
-const getLanguage = () => getPreferences().language || "en";
+const getLanguage = () => getPreferences().resolvedLanguage || "en";
 
 let cachedLanguages: WikipediaLanguage[] | null = null;
 

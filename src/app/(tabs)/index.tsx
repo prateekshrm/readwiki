@@ -69,7 +69,7 @@ const Home = () => {
         [featuredData],
     );
 
-    const language = usePreferencesStore((state) => state.language);
+    const language = usePreferencesStore((state) => state.resolvedLanguage);
     const [prevLanguage, setPrevLanguage] = useState(language);
     const [loading, setLoading] = useState(!featuredData);
     const [refreshing, setRefreshing] = useState(false);
@@ -519,7 +519,7 @@ const Home = () => {
                             style={styles.footerLink}
                             onPress={() =>
                                 Linking.openURL(
-                                    `https://${getPreferences().language || "en"}.wikipedia.org`,
+                                    `https://${getPreferences().resolvedLanguage || "en"}.wikipedia.org`,
                                 )
                             }
                         >

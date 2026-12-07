@@ -79,7 +79,7 @@ const openImage = (src: string) => {
 const articleUrl = (item: any, lang?: string) =>
     item.fullurl ??
     item.canonicalurl ??
-    `https://${lang || getPreferences().language || "en"}.wikipedia.org/wiki/${encodeURIComponent(
+    `https://${lang || getPreferences().resolvedLanguage || "en"}.wikipedia.org/wiki/${encodeURIComponent(
         String(item.title).replace(/ /g, "_"),
     )}`;
 
@@ -449,7 +449,7 @@ const Article = () => {
     }>();
     const navigation = useNavigation();
     const preferences = usePreferencesStore();
-    const activeLang = lang || preferences.language || "en";
+    const activeLang = lang || preferences.resolvedLanguage || "en";
     const insets = useSafeAreaInsets();
     const { width: screenWidth } = useWindowDimensions();
     const onScroll = useScreenScroll();

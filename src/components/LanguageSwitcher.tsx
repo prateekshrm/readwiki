@@ -34,6 +34,10 @@ export function LanguageSwitcher({ onLanguagesLoaded }: LanguageSwitcherProps) {
     const { height: windowHeight } = useWindowDimensions();
 
     const currentLanguage = usePreferencesStore((state) => state.language);
+    const systemLanguage = usePreferencesStore((state) => state.systemLanguage);
+    const resolvedLanguage = usePreferencesStore(
+        (state) => state.resolvedLanguage,
+    );
 
     const [isOpen, setIsOpen] = useState(false);
     const [languages, setLanguages] = useState<WikipediaLanguage[]>([]);
@@ -117,8 +121,26 @@ export function LanguageSwitcher({ onLanguagesLoaded }: LanguageSwitcherProps) {
         );
     }, [languages, searchQuery]);
 
+    const systemLangInfo = useMemo(
+        () => languages.find((lang) => lang.code === systemLanguage) ?? null,
+        [languages, systemLanguage],
+    );
+
+    const systemSubtitle = useMemo(() => {
+        if (!systemLangInfo) {
+            return systemLanguage.toUpperCase();
+        }
+        return systemLangInfo.name === systemLangInfo.localname
+            ? systemLangInfo.name
+            : `${systemLangInfo.name} (${systemLangInfo.localname})`;
+    }, [systemLangInfo, systemLanguage]);
+
     const selectedLanguage = useMemo(
-        () => languages.find((lang) => lang.code === currentLanguage) ?? null,
+        () =>
+            currentLanguage === "system"
+                ? null
+                : (languages.find((lang) => lang.code === currentLanguage) ??
+                  null),
         [languages, currentLanguage],
     );
 
@@ -130,48 +152,65 @@ export function LanguageSwitcher({ onLanguagesLoaded }: LanguageSwitcherProps) {
         ),
     );
 
+    const renderOptionRow = useCallback(
+        ({
+            name,
+            subtitle,
+            code,
+            isSelected,
+            onPress,
+        }: {
+            name: string;
+            subtitle: string;
+            code: string;
+            isSelected: boolean;
+            onPress: () => void;
+        }) => (
+            <Pressable
+                style={({ pressed }) => [
+                    styles.languageItem,
+                    isSelected && styles.languageItemSelected,
+                    pressed && styles.languageItemPressed,
+                ]}
+                onPress={onPress}
+            >
+                <View style={styles.languageTextWrapper}>
+                    <Text style={styles.languageName} numberOfLines={1}>
+                        {name}
+                    </Text>
+                    <Text style={styles.languageLocalName} numberOfLines={1}>
+                        {subtitle}
+                    </Text>
+                </View>
+
+                <View style={styles.languageRight}>
+                    <Text style={styles.languageCode}>
+                        {code.toUpperCase()}
+                    </Text>
+                    {isSelected && (
+                        <RemixIcon
+                            name="checkbox-circle-fill"
+                            size={20}
+                            color={colors.accent}
+                            fallback={null}
+                        />
+                    )}
+                </View>
+            </Pressable>
+        ),
+        [colors.accent, styles],
+    );
+
     const renderLanguageItem = useCallback(
-        ({ item }: { item: WikipediaLanguage }) => {
-            const isSelected = item.code === currentLanguage;
-
-            return (
-                <Pressable
-                    style={({ pressed }) => [
-                        styles.languageItem,
-                        isSelected && styles.languageItemSelected,
-                        pressed && styles.languageItemPressed,
-                    ]}
-                    onPress={() => handleSelectLanguage(item.code)}
-                >
-                    <View style={styles.languageTextWrapper}>
-                        <Text style={styles.languageName} numberOfLines={1}>
-                            {item.name}
-                        </Text>
-                        <Text
-                            style={styles.languageLocalName}
-                            numberOfLines={1}
-                        >
-                            {item.localname}
-                        </Text>
-                    </View>
-
-                    <View style={styles.languageRight}>
-                        <Text style={styles.languageCode}>
-                            {item.code.toUpperCase()}
-                        </Text>
-                        {isSelected && (
-                            <RemixIcon
-                                name="checkbox-circle-fill"
-                                size={20}
-                                color={colors.accent}
-                                fallback={null}
-                            />
-                        )}
-                    </View>
-                </Pressable>
-            );
-        },
-        [colors.accent, currentLanguage, handleSelectLanguage, styles],
+        ({ item }: { item: WikipediaLanguage }) =>
+            renderOptionRow({
+                name: item.name,
+                subtitle: item.localname,
+                code: item.code,
+                isSelected: item.code === currentLanguage,
+                onPress: () => handleSelectLanguage(item.code),
+            }),
+        [currentLanguage, handleSelectLanguage, renderOptionRow],
     );
 
     return (
@@ -183,10 +222,16 @@ export function LanguageSwitcher({ onLanguagesLoaded }: LanguageSwitcherProps) {
                 ]}
                 onPress={handleOpen}
                 accessibilityRole="button"
-                accessibilityLabel={`Change Wikipedia language, current ${currentLanguage}`}
+                accessibilityLabel={
+                    currentLanguage === "system"
+                        ? `Change Wikipedia language, current system (${resolvedLanguage})`
+                        : `Change Wikipedia language, current ${currentLanguage}`
+                }
             >
                 <Text style={styles.switcherText}>
-                    {currentLanguage.toUpperCase()}
+                    {currentLanguage === "system"
+                        ? "AUTO"
+                        : currentLanguage.toUpperCase()}
                 </Text>
                 <RemixIcon
                     name="arrow-down-s-line"
@@ -295,7 +340,11 @@ export function LanguageSwitcher({ onLanguagesLoaded }: LanguageSwitcherProps) {
                     ) : (
                         <LegendList
                             data={filteredLanguages}
-                            extraData={colors}
+                            extraData={[
+                                colors,
+                                currentLanguage,
+                                systemLanguage,
+                            ]}
                             keyExtractor={(item) => item.code}
                             renderItem={renderLanguageItem}
                             estimatedItemSize={64}
@@ -305,11 +354,21 @@ export function LanguageSwitcher({ onLanguagesLoaded }: LanguageSwitcherProps) {
                             showsVerticalScrollIndicator={false}
                             keyboardShouldPersistTaps="handled"
                             ListHeaderComponent={
-                                !searchQuery.trim() && selectedLanguage ? (
+                                !searchQuery.trim() ? (
                                     <View style={styles.selectedHeader}>
-                                        {renderLanguageItem({
-                                            item: selectedLanguage,
+                                        {renderOptionRow({
+                                            name: "Auto (System Default)",
+                                            subtitle: systemSubtitle,
+                                            code: systemLanguage,
+                                            isSelected:
+                                                currentLanguage === "system",
+                                            onPress: () =>
+                                                handleSelectLanguage("system"),
                                         })}
+                                        {selectedLanguage &&
+                                            renderLanguageItem({
+                                                item: selectedLanguage,
+                                            })}
                                         <View style={styles.selectedDivider} />
                                     </View>
                                 ) : undefined
@@ -347,7 +406,7 @@ const createStyles = (colors: ThemeColors) =>
             opacity: 0.75,
         },
         switcherText: {
-            fontSize: 13,
+            fontSize: 12,
             fontFamily: "DMSans-SemiBold",
             color: colors.text,
         },

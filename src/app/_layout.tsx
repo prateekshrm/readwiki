@@ -11,15 +11,18 @@ import {
 } from "@/services/notification";
 import {
     loadPreferences,
+    syncSystemLanguage,
     usePreferencesStore,
 } from "@/stores/preferences.store";
 import { BottomSheetProvider } from "@swmansion/react-native-bottom-sheet";
+import { useLocales } from "expo-localization";
 import { NavigationBar } from "expo-navigation-bar";
 import * as QuickActions from "expo-quick-actions";
 import { RouterAction, useQuickActionRouting } from "expo-quick-actions/router";
 import { router, Stack, useRootNavigationState } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
+import { AppState } from "react-native";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -29,11 +32,28 @@ export default function RootLayout() {
 
     const { colors, isDark } = useTheme();
     const preferences = usePreferencesStore();
+    const locales = useLocales();
     const rootNavigationState = useRootNavigationState();
     const isNavigationReady = Boolean(rootNavigationState?.key);
 
     useEffect(() => {
         void loadPreferences();
+    }, []);
+
+    useEffect(() => {
+        syncSystemLanguage();
+    }, [locales]);
+
+    useEffect(() => {
+        const subscription = AppState.addEventListener(
+            "change",
+            (nextState) => {
+                if (nextState === "active") {
+                    syncSystemLanguage();
+                }
+            },
+        );
+        return () => subscription.remove();
     }, []);
 
     // Configure Android app shortcuts.

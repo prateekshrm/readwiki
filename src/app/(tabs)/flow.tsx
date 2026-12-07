@@ -60,7 +60,7 @@ const hasExtract = (item: any): boolean =>
 const articleUrl = (item: any) =>
     item.fullurl ??
     item.canonicalurl ??
-    `https://${getPreferences().language || "en"}.wikipedia.org/wiki/${encodeURIComponent(
+    `https://${getPreferences().resolvedLanguage || "en"}.wikipedia.org/wiki/${encodeURIComponent(
         String(item.title).replace(/ /g, "_"),
     )}`;
 
@@ -92,7 +92,8 @@ const CircleButton = ({
 // Save button lives in its own component so it can subscribe to the saved store
 // and flip its icon the moment the article is bookmarked.
 const SaveButton = ({ item }: { item: any }) => {
-    const language = usePreferencesStore((state) => state.language) || "en";
+    const language =
+        usePreferencesStore((state) => state.resolvedLanguage) || "en";
     const saved = useIsSaved(item.title, language);
 
     return (

@@ -20,24 +20,29 @@ export type Preferences = {
     notificationPermission: NotificationPreference;
     // Theme mode: "system" | "light" | "dark". Defaults to "system".
     theme: ThemeMode;
-    // Wikipedia edition language code (e.g. "en", "es", "fr"). Defaults to system language.
+    // Wikipedia edition language code (e.g. "en", "es", "fr") or "system". Defaults to "system".
     language: string;
 };
 
 export interface PreferencesState extends Preferences {
     isLoaded: boolean;
+    // Current device language code (e.g. "en"), kept in sync with OS locale changes.
+    systemLanguage: string;
+    // Effective Wikipedia language code ("system" resolved to systemLanguage).
+    resolvedLanguage: string;
     loadPreferences: () => Promise<void>;
     setPreference: <K extends keyof Preferences>(
         key: K,
         value: Preferences[K],
     ) => void;
+    syncSystemLanguage: () => void;
     completeOnboarding: () => void;
     resetPreferences: () => Promise<void>;
 }
 
 const STORAGE_KEY = "preferences";
 
-const getDefaultLanguage = (): string => {
+export const getSystemLanguage = (): string => {
     try {
         const languageCode = getLocales()[0]?.languageCode;
         return languageCode ? languageCode.toLowerCase() : "en";
@@ -46,13 +51,23 @@ const getDefaultLanguage = (): string => {
     }
 };
 
+export const resolveLanguage = (
+    language: string,
+    systemLanguage: string = getSystemLanguage(),
+): string => {
+    if (!language || language === "system") {
+        return systemLanguage || "en";
+    }
+    return language;
+};
+
 export const DEFAULTS: Preferences = {
     onboarded: false,
     fontScale: 1,
     openLinksInApp: true,
     notificationPermission: null,
     theme: "system",
-    language: getDefaultLanguage(),
+    language: "system",
 };
 
 // Available reading sizes shown in Settings.
@@ -67,11 +82,27 @@ const syncAppearance = (theme: ThemeMode) => {
     Appearance.setColorScheme(theme === "system" ? "unspecified" : theme);
 };
 
+const rescheduleNotificationsForLanguage = () => {
+    void import("@/services/notification")
+        .then(({ rescheduleTomorrowFeaturedNotification }) =>
+            rescheduleTomorrowFeaturedNotification(),
+        )
+        .catch((error) =>
+            console.warn(
+                "Failed to reschedule notifications after language change:",
+                error,
+            ),
+        );
+};
+
 let loadPromise: Promise<void> | null = null;
+const initialSystemLanguage = getSystemLanguage();
 
 export const usePreferencesStore = create<PreferencesState>((set, get) => ({
     ...DEFAULTS,
     isLoaded: false,
+    systemLanguage: initialSystemLanguage,
+    resolvedLanguage: resolveLanguage(DEFAULTS.language, initialSystemLanguage),
 
     loadPreferences: async () => {
         if (loadPromise) {
@@ -79,6 +110,7 @@ export const usePreferencesStore = create<PreferencesState>((set, get) => ({
         }
 
         loadPromise = (async () => {
+            const systemLanguage = getSystemLanguage();
             try {
                 const raw = await AsyncStorage.getItem(STORAGE_KEY);
                 if (raw) {
@@ -86,6 +118,11 @@ export const usePreferencesStore = create<PreferencesState>((set, get) => ({
                     const merged: Preferences = { ...DEFAULTS, ...stored };
                     set({
                         ...merged,
+                        systemLanguage,
+                        resolvedLanguage: resolveLanguage(
+                            merged.language,
+                            systemLanguage,
+                        ),
                         isLoaded: true,
                     });
                     syncAppearance(merged.theme);
@@ -94,7 +131,14 @@ export const usePreferencesStore = create<PreferencesState>((set, get) => ({
             } catch (error) {
                 console.warn("Failed to load preferences from storage:", error);
             } finally {
-                set({ isLoaded: true });
+                set((state) => ({
+                    isLoaded: true,
+                    systemLanguage,
+                    resolvedLanguage: resolveLanguage(
+                        state.language,
+                        systemLanguage,
+                    ),
+                }));
                 syncAppearance(get().theme);
             }
         })();
@@ -106,15 +150,22 @@ export const usePreferencesStore = create<PreferencesState>((set, get) => ({
         key: K,
         value: Preferences[K],
     ) => {
-        const prevLanguage = get().language;
+        const prevResolvedLanguage = get().resolvedLanguage;
+        let nextResolvedLanguage = prevResolvedLanguage;
 
         set((state) => {
             const updated = { ...state, [key]: value };
             if (key === "theme") {
                 syncAppearance(value as ThemeMode);
             }
-            if (key === "language" && value !== state.language) {
-                useArticleCacheStore.getState().clearAllCache();
+            if (key === "language") {
+                nextResolvedLanguage = resolveLanguage(
+                    value as string,
+                    state.systemLanguage,
+                );
+                if (nextResolvedLanguage !== prevResolvedLanguage) {
+                    useArticleCacheStore.getState().clearAllCache();
+                }
             }
 
             const toPersist: Preferences = {
@@ -131,20 +182,48 @@ export const usePreferencesStore = create<PreferencesState>((set, get) => ({
                     console.warn("Failed to persist preferences:", error),
             );
 
+            if (key === "language") {
+                return {
+                    language: value as string,
+                    resolvedLanguage: nextResolvedLanguage,
+                };
+            }
+
             return { [key]: value };
         });
 
-        if (key === "language" && value !== prevLanguage) {
-            void import("@/services/notification")
-                .then(({ rescheduleTomorrowFeaturedNotification }) =>
-                    rescheduleTomorrowFeaturedNotification(),
-                )
-                .catch((error) =>
-                    console.warn(
-                        "Failed to reschedule notifications after language change:",
-                        error,
-                    ),
-                );
+        if (
+            key === "language" &&
+            nextResolvedLanguage !== prevResolvedLanguage
+        ) {
+            rescheduleNotificationsForLanguage();
+        }
+    },
+
+    syncSystemLanguage: () => {
+        const nextSystemLanguage = getSystemLanguage();
+        const { systemLanguage, language, resolvedLanguage } = get();
+        if (nextSystemLanguage === systemLanguage) {
+            return;
+        }
+
+        const nextResolvedLanguage = resolveLanguage(
+            language,
+            nextSystemLanguage,
+        );
+        const resolvedChanged = nextResolvedLanguage !== resolvedLanguage;
+
+        if (resolvedChanged) {
+            useArticleCacheStore.getState().clearAllCache();
+        }
+
+        set({
+            systemLanguage: nextSystemLanguage,
+            resolvedLanguage: nextResolvedLanguage,
+        });
+
+        if (resolvedChanged) {
+            rescheduleNotificationsForLanguage();
         }
     },
 
@@ -153,7 +232,16 @@ export const usePreferencesStore = create<PreferencesState>((set, get) => ({
     },
 
     resetPreferences: async () => {
-        set({ ...DEFAULTS, isLoaded: true });
+        const systemLanguage = getSystemLanguage();
+        set({
+            ...DEFAULTS,
+            systemLanguage,
+            resolvedLanguage: resolveLanguage(
+                DEFAULTS.language,
+                systemLanguage,
+            ),
+            isLoaded: true,
+        });
         syncAppearance(DEFAULTS.theme);
         try {
             await AsyncStorage.removeItem(STORAGE_KEY);
@@ -182,6 +270,9 @@ export const setPreference = <K extends keyof Preferences>(
 
 export const completeOnboarding = () =>
     usePreferencesStore.getState().completeOnboarding();
+
+export const syncSystemLanguage = () =>
+    usePreferencesStore.getState().syncSystemLanguage();
 
 // Backward compatibility alias for the hook
 export const usePreferences = usePreferencesStore;

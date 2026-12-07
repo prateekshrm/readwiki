@@ -16,8 +16,8 @@ export type WikipediaLanguage = {
 
 const BASE_URL = "https://api.wikimedia.org";
 const WIKI_HEADERS = {
-    "User-Agent": "ReadWiki/2.0.0",
-    "Api-User-Agent": "ReadWiki/2.0.0",
+    "User-Agent": "ReadWiki/2.1.0",
+    "Api-User-Agent": "ReadWiki/2.1.0",
 };
 
 const getLanguage = () => getPreferences().resolvedLanguage || "en";

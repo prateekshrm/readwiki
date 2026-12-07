@@ -46,7 +46,7 @@ const MAX_FETCH_ATTEMPTS = 3;
 const INITIAL_PREFETCH_COUNT = 2;
 const PREFETCH_AHEAD = 4;
 const PREFETCH_CONCURRENCY = 2;
-const IMAGE_HEADERS = { "User-Agent": "ReadWiki/2.0.0" };
+const IMAGE_HEADERS = { "User-Agent": "ReadWiki/2.1.0" };
 
 const hasThumbnail = (item: any): boolean =>
     typeof item?.thumbnail?.source === "string" &&
